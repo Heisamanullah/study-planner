@@ -91,6 +91,15 @@ a.plain{color:inherit;text-decoration:none}
 .grow{animation:grow 1s cubic-bezier(.22,.8,.24,1) both}@keyframes grow{from{width:0}}
 .days i{animation:rise .9s cubic-bezier(.22,.8,.24,1) both}@keyframes rise{from{height:0}}
 @media (prefers-reduced-motion:reduce){.grow,.days i{animation:none}}.noanim .grow,.noanim .days i{animation:none}
+.planov{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:pfade .2s ease}.planov.out{opacity:0;transition:opacity .3s}
+.pbox{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px 22px 18px;width:min(300px,84vw);box-shadow:0 20px 50px rgba(18,48,63,.16);text-align:center}
+.pdays,.pgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.pdays{margin-bottom:6px}.pdays b{font-size:10.5px;color:var(--mute);font-weight:700}
+.pgrid{margin-bottom:14px}.pgrid span{height:15px;border-radius:4px;background:var(--soft)}.pgrid span.k{background:var(--ink);opacity:.18}
+.pgrid span.f{position:relative}.pgrid span.f::after{content:'';position:absolute;inset:0;border-radius:4px;background:var(--c);opacity:0;transform:scale(.3);animation:ppop .35s cubic-bezier(.2,.9,.3,1.35) forwards;animation-delay:var(--d)}
+.pstep{margin:0 0 10px;font-weight:600;font-size:14.5px;min-height:1.4em;color:var(--ink)}.pstep.pst-in{animation:pin .25s ease}.pstep.pst-ok{color:var(--acc)}.pstep.pst-ok::before{content:'\2713  '}
+.pbar{height:4px;border-radius:4px;background:var(--soft);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transform-origin:left;animation:pbar 1.75s ease-out forwards}
+@keyframes ppop{to{opacity:1;transform:none}}@keyframes pbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes pin{from{opacity:0;transform:translateY(4px)}}@keyframes pfade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.pgrid span.f::after{animation:none;opacity:1;transform:none}.pbar i{animation:none}.pstep.pst-in{animation:none}}
 .lsl{display:grid;gap:8px;margin:2px 0 12px}.lsr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1fr) auto;gap:8px;align-items:center}
 @media(max-width:700px){.lsr{grid-template-columns:1fr 1fr;padding:10px;border:1px solid var(--line);border-radius:10px}.lsr button{justify-self:end}}
 .hint{font-size:12.5px;color:var(--mute);line-height:1.45}
@@ -218,7 +227,7 @@ const hrs=m=>{const h=m/60;return (Math.round(h*10)/10).toString().replace(/\.0$
 const COLORS=['#2d6a4f','#3d5a80','#b5654a','#a07c2c','#6d4c7d','#2a7f86','#7a8b3a','#9c4f6b'];
 const DIFF=['','Easy','Fair','Medium','Hard','Very hard'];
 const CATS=['Homework','Assignment','Essay','Reading','Revision','Practical','Group project','Exam prep','Personal'];
-const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+const toast=t=>{if(planAnim.on){planAnim.q=t;return}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
 
 const UNI={
 "Ghana":["University of Ghana","Kwame Nkrumah University of Science and Technology (KNUST)","University of Cape Coast","University of Education, Winneba","University for Development Studies","University of Mines and Technology","University of Health and Allied Sciences","University of Energy and Natural Resources","University of Professional Studies, Accra (UPSA)","Ghana Institute of Management and Public Administration (GIMPA)","Ghana Communication Technology University","Ashesi University","Academic City University College","Central University","Valley View University","Methodist University Ghana","Pentecost University","Lancaster University Ghana","Regent University College of Science and Technology","Wisconsin International University College","Accra Technical University","Kumasi Technical University","Takoradi Technical University","Ho Technical University","C. K. Tedam University of Technology and Applied Sciences","Simon Diedong Dombo University of Business and Integrated Development Studies","Akenten Appiah-Menka University of Skills Training and Entrepreneurial Development","University of Environment and Sustainable Development"],
@@ -794,7 +803,20 @@ V.profile=()=>{const p=S.profile,f=p.factors;if(!profEdit){const rows=[['Email',
 </form>
 `};
 
-function aboutPhoto(){try{return localStorage.getItem('isp-about-photo')}catch(e){return null}}
+function planAnim(){if(planAnim.on)return;planAnim.on=1;const mus=S.profile.religion==='muslim';
+ const steps=['Reading your classes',mus?'Keeping prayers and meals free':'Keeping meals and routines free','Placing study blocks','Your week is ready'];
+ const pal=(S.courses.length?S.courses.map(c=>c.color):['#2a9bc5','#d9921f','#2d6a4f','#6b4fa3','#c0504d']);
+ const fixed=[1,10,16,23,29],study=[0,3,8,12,14,19,22,26,28,31,5,33,9,17,24];let cells='';
+ for(let i=0;i<35;i++){const k=study.indexOf(i);cells+=fixed.includes(i)?'<span class="k"></span>':k>=0?`<span class="f" style="--c:${pal[k%pal.length]};--d:${520+k*55}ms"></span>`:'<span></span>'}
+ const el=document.createElement('div');el.className='planov';
+ el.innerHTML=`<div class="pbox" role="status" aria-live="polite"><div class="pdays">${'MTWTFSS'.split('').map(x=>`<b>${x}</b>`).join('')}</div><div class="pgrid">${cells}</div><p class="pstep">${steps[0]}</p><div class="pbar"><i></i></div></div>`;
+ document.body.appendChild(el);const st=el.querySelector('.pstep');
+ steps.slice(1).forEach((t,i)=>setTimeout(()=>{st.textContent=t;st.classList.remove('pst-in');void st.offsetWidth;st.classList.add('pst-in');if(i===2)st.classList.add('pst-ok')},450*(i+1)));
+ setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();planAnim.on=0;if(planAnim.q){const q=planAnim.q;planAnim.q=null;toast(q)}},300)},1900)}
+function isOwner(){try{return localStorage.getItem('isp-owner')==='1'}catch(e){return false}}
+function aboutPhoto(){if(!isOwner())return null;try{return localStorage.getItem('isp-about-photo')}catch(e){return null}}
+function ownerCheck(){const m=location.hash.match(/owner=([^&]+)/);if(!m)return false;const k=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname+'#about');if(k==='off'){try{localStorage.removeItem('isp-owner')}catch(e){}setTimeout(()=>toast('Owner mode is off on this device'),300);return true}if(!(window.crypto&&crypto.subtle))return true;crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)).then(b=>{const h=[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('');if(h==='1ceee784e2b53f77bbc5888dffd5a9e3a4d9e5394c213a946d2e79ef91cac5fd'){try{localStorage.setItem('isp-owner','1')}catch(e){}render();toast('Owner mode is on for this device')}});return true}
+ownerCheck();
 V.about=()=>{const ic={
  mail:'<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>',
  gh:'<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.4a3 3 0 0 0-.8-2.3c2.8-.3 5.8-1.4 5.8-6.2a4.8 4.8 0 0 0-1.3-3.3 4.5 4.5 0 0 0-.1-3.3s-1-.3-3.4 1.3a11.7 11.7 0 0 0-6.2 0C6.6 2.2 5.6 2.5 5.6 2.5a4.5 4.5 0 0 0-.1 3.3A4.8 4.8 0 0 0 4.2 9c0 4.8 3 5.9 5.8 6.2a3 3 0 0 0-.8 2.3V21"/>',
@@ -819,7 +841,7 @@ V.about=()=>{const ic={
 @media(max-width:600px){.pc{grid-template-columns:1fr;gap:12px}.phw{justify-items:start}.pc .ph{width:96px;height:96px}}</style>
 ${S.onboarded?'':pubNav('about')}<div class="top" style="margin-top:${S.onboarded?0:20}px"><div><p class="cap">About</p><h1>The developer</h1></div></div>
 <div class="prof">
- <section class="card pc"><div class="phw"><img class="ph" src="${aboutPhoto()||'https://avatars.githubusercontent.com/u/171711202?v=4'}" alt="Muhammad Amanullah Mansoor" onerror="this.style.visibility='hidden'"><label class="phb" title="Change photo"><input type="file" id="aboutPhotoIn" accept="image/*" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Change photo</span></label>${aboutPhoto()?'<button class="ghost sm phr" data-act="about-photo-reset">Use original</button>':''}</div>
+ <section class="card pc"><div class="phw"><img class="ph" src="${aboutPhoto()||'https://avatars.githubusercontent.com/u/171711202?v=4'}" alt="Muhammad Amanullah Mansoor" onerror="this.style.visibility='hidden'">${isOwner()?`<label class="phb" title="Change photo"><input type="file" id="aboutPhotoIn" accept="image/*" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Change photo</span></label>${aboutPhoto()?'<button class="ghost sm phr" data-act="about-photo-reset">Use original</button>':''}`:''}</div>
   <div><h2>Muhammad Amanullah Mansoor</h2><p class="hd">Heisamanullah</p>
   <p class="bio">Full-stack developer and certified ethical hacker. I build clean, secure software, and I built Dirasa to help students keep a routine they can actually stick to.</p>
   <div class="meta"><span>${I('code')}Full-stack · Security</span><span>${I('pin')}Ghana</span><span>${I('mail')}<a href="mailto:amanmansoor2006@gmail.com">amanmansoor2006@gmail.com</a></span></div>
@@ -846,7 +868,7 @@ function _render(){let h=(location.hash||'').slice(1);if(forceRoute!==null){h=fo
  $('#view').innerHTML=(DEMO?`<div class="demob"><span><b>Demo.</b> A sample student's planner. Click around; nothing is saved.</span><span class="row"><button data-act="demo-exit" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.35)">Exit demo</button><button data-act="demo-exit" data-go="1">Create my own</button></span></div>`:'')+V[route]();
  if(fv&&document.getElementById(fv)&&fv!=='view')document.getElementById(fv).focus();
  drawBg();if(route==='focus')updTimer()}
-window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{ownerCheck();render();scrollTo(0,0)});
 let mq=matchMedia('(max-width:760px)');mq.addEventListener&&mq.addEventListener('change',()=>{if(route==='timetable')render()});
 setInterval(()=>{if(route==='home'||route==='timetable')render()},60000);
 
@@ -916,14 +938,14 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(fid==='sessForm'){const s=S.sessions.find(x=>x.id===d.id);if(tm(d.end)<=tm(d.start))return toast('End must be after start');Object.assign(s,{date:d.date,start:d.start,end:d.end,courseId:d.courseId,locked:true,manual:1});save();closeSheet();render();toast('Moved and locked')}
  else if(fid==='routineForm'){const days=DAYS.map((_,i)=>d['d'+i]?i:-1).filter(i=>i>=0);if(!days.length)return toast('Pick at least one day');S.routines.push({id:uid(),label:d.label,start:d.start,end:d.end,days});save();closeSheet();render();toast('Routine added')}
  else if(fid==='newSession'){if(!d.courseId)return toast('Add a course first');if(tm(d.end)<=tm(d.start))return toast('End must be after start');S.sessions.push({id:uid(),date:d.date,start:d.start,end:d.end,courseId:d.courseId,taskId:null,locked:true,status:'planned',kind:'study',manual:1});save();closeSheet();render();toast('Session added')}
- else if(fid==='leisureForm'){readLeisure();let n=0;if(S.courses.length||S.profile.leisure.items.length){S.sessions=S.sessions.filter(x=>!(x.kind==='leisure'&&x.status==='planned'&&!x.locked&&x.date>=today()));n=generate(0).added||0;if(S.sessions.some(x=>x.date>=ymd(monday(1))&&x.date<ymd(monday(2)))||di(new Date())>=3)generate(1)}save();render();toast(S.profile.leisure.items.length?'Free time saved and added to your week':'Free time saved')}
+ else if(fid==='leisureForm'){readLeisure();let n=0;if(S.courses.length||S.profile.leisure.items.length){S.sessions=S.sessions.filter(x=>!(x.kind==='leisure'&&x.status==='planned'&&!x.locked&&x.date>=today()));planAnim();n=generate(0).added||0;if(S.sessions.some(x=>x.date>=ymd(monday(1))&&x.date<ymd(monday(2)))||di(new Date())>=3)generate(1)}save();render();toast(S.profile.leisure.items.length?'Free time saved and added to your week':'Free time saved')}
  else if(fid==='signinForm'){const em=(d.email||'').trim().toLowerCase();DEMO=false;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Check your email address');try{sessionStorage.removeItem('isp2-out')}catch(x){}loadFor(em);save();location.hash='';render();toast(S.onboarded?'Welcome back':'Signed in as '+em)}
  else if(fid==='wizForm'){const p=S.profile,st=S.setupStep||0;
   if(st===0){['name','country','uni','programme'].forEach(k=>p[k]=(d[k]||'').trim());applyLevel(p,d)}
   if(st===2){S.courses.forEach(c=>{if(d['w_'+c.id]!==undefined){const w=+d['w_'+c.id]||0;if(w!==c.weight)c.auto=0;c.weight=w;c.difficulty=+d['d_'+c.id];c.confidence=+d['c_'+c.id];c.exam=d['e_'+c.id]||''}})}
   if(st===3){p.wake=d.wake;p.sleep=d.sleep;if(d.clock)p.clock=d.clock;p.meals=!!d.meals;p.religion=d.religion;Object.assign(p.prayer,{city:d.city||p.prayer.city,buffer:+d.buffer||20,lat:parseFloat(d.lat)||p.prayer.lat,lng:parseFloat(d.lng)||p.prayer.lng})}
   if(st===4){p.mode=d.mode||'hybrid';['weeklyHours','sessionLen','breakLen'].forEach(k=>p[k]=+d[k]||p[k]);p.energy=d.energy;p.studyDays=DAYS.map((_,i)=>d['sd'+i]?1:0);
-   S.sessions=S.sessions.filter(x=>x.locked||x.manual||x.status!=='planned');if(p.mode!=='manual'){if(!S.courses.length){toast('Add at least one course first');S.setupStep=2;save();return render()}generate(0);if(di(new Date())>=3)generate(1)}}
+   S.sessions=S.sessions.filter(x=>x.locked||x.manual||x.status!=='planned');if(p.mode!=='manual'){if(!S.courses.length){toast('Add at least one course first');S.setupStep=2;save();return render()}planAnim();generate(0);if(di(new Date())>=3)generate(1)}}
   if(st===5){S.onboarded=true;S.setupStep=0;save();location.hash='home';render();toast('Your planner is ready');return}
   S.setupStep=st+1;save();render();scrollTo(0,0)}
  else if(fid==='examForm'){const nm=(d.course||'').trim();if(!nm)return toast('Add the course name');let c=S.courses.find(x=>x.name.toLowerCase()===nm.toLowerCase());if(!c){c={id:uid(),name:nm,code:'',credits:3,weight:0,difficulty:3,confidence:3,exam:'',color:COLORS[S.courses.length%COLORS.length]};S.courses.push(c);rebalance()}c.exam=d.date;save();closeSheet();render();toast('Exam added')}
@@ -934,9 +956,9 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(fid==='setupForm'||fid==='profForm'){const p=S.profile;['name','uni','semester','country','programme','wake','sleep','energy','religion','mode','clock'].forEach(k=>{if(d[k]!==undefined)p[k]=d[k].trim?d[k].trim():d[k]});applyLevel(p,d);
   ['weeklyHours','sessionLen','breakLen','maxConsec','dailyMax'].forEach(k=>{if(d[k]!==undefined)p[k]=+d[k]});p.studyDays=DAYS.map((_,i)=>d['sd'+i]?1:0);
   if(fid==='profForm'){profEdit=false;p.meals=!!d.meals;['weight','difficulty','confidence','deadline','exam'].forEach(k=>p.factors[k]=+d['f-'+k]);{const la=parseFloat(d.lat),lo=parseFloat(d.lng),cc=CITIES[(d.city||'').trim()];Object.assign(p.prayer,{city:(d.city||'').trim()||p.prayer.city,buffer:+d.buffer||20,lat:isNaN(la)?(cc?cc[0]:p.prayer.lat):la,lng:isNaN(lo)?(cc?cc[1]:p.prayer.lng):lo,method:d.method||p.prayer.method,asr:d.asr||p.prayer.asr})}
-   let n=0;if(p.mode!=='manual'&&S.courses.length){n=generate(0).added||0;if(S.sessions.some(x=>x.date>=ymd(monday(1))&&x.date<ymd(monday(2)))||di(new Date())>=3)n+=generate(1).added||0}
+   let n=0;if(p.mode!=='manual'&&S.courses.length){planAnim();n=generate(0).added||0;if(S.sessions.some(x=>x.date>=ymd(monday(1))&&x.date<ymd(monday(2)))||di(new Date())>=3)n+=generate(1).added||0}
    save();toast(p.mode!=='manual'&&S.courses.length?'Saved. Your study plan now fits around '+(p.religion==='muslim'?'prayers, ':'')+'classes and your day':'Preferences saved');render()}
-  else{if(!S.courses.length)return toast('Add at least one course first');S.onboarded=true;const r=generate(0);save();location.hash='home';render();toast(`Your week is ready: ${r.added} study sessions`)}}
+  else{if(!S.courses.length)return toast('Add at least one course first');S.onboarded=true;planAnim();const r=generate(0);save();location.hash='home';render();toast(`Your week is ready: ${r.added} study sessions`)}}
 });
 function rangeDates(r){const s0=new Date();s0.setHours(0,0,0,0);let a,b;if(r==='week'){a=monday();b=addD(a,6)}else if(r==='month'){a=new Date(s0.getFullYear(),s0.getMonth(),1);b=new Date(s0.getFullYear(),s0.getMonth()+1,0)}else{a=monday();b=addD(a,16*7-1)}return[a,b]}
 function exportRows(a,b){const rows=[];for(let d=new Date(a);d<=b;d=addD(d,1)){const ds=ymd(d),dI=di(d);
@@ -1095,7 +1117,7 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
  case'tfilter':taskFilter=a.dataset.k;render();break;
  case'generate':case'reschedule':{closeSheet();if(S.profile.mode==='manual'){toast('Manual mode is on. Switch to hybrid on your profile to generate.');break}
   S.sessions.forEach(s=>{if(s.status==='planned'&&!s.locked&&(s.date<today()||(s.date===today()&&tm(s.end)<nowMin())))s.status='missed'});
-  const r=generate(route==='timetable'?weekOff:0);render();toast(r.added?`${r.added} study sessions planned`:'No free time found this week');break}
+  planAnim();const r=generate(route==='timetable'?weekOff:0);render();toast(r.added?`${r.added} study sessions planned`:'No free time found this week');break}
  case'review-missed':{const ms=S.sessions.filter(s=>s.status==='planned'&&(s.date<today()||(s.date===today()&&tm(s.end)<nowMin()-30))).slice(0,12);
   sheet(`<h2>What <em>happened?</em></h2><p class="muted">Mark each past session. Missed time is planned again when you reschedule.</p>${ms.map(s=>{const c=C(s.courseId);return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><span class="dot" style="--c:${c?c.color:'var(--mute)'}"></span><span style="flex:1">${esc(c?c.name:'Study')}<br><small class="muted">${pd(s.date).toLocaleDateString(undefined,{weekday:'short'})} ${clk(s.start)}–${clk(s.end)}</small></span><button class="sm grn" data-act="s-done" data-id="${s.id}" data-keep="1">Did it</button><button class="sm" data-act="s-miss" data-id="${s.id}" data-keep="1">Missed</button></div>`}).join('')||'<p>All caught up.</p>'}<div class="row" style="margin-top:12px"><button class="pri" data-act="reschedule">Reschedule missed time</button><button class="ghost" data-act="close">Close</button></div>`);break}
  case'sess':sheet(sessionSheet(S.sessions.find(s=>s.id===id)));break;
@@ -1105,7 +1127,7 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
   save();render();if(a.dataset.keep){a.closest('.row').remove()}else closeSheet();break}
  case'leis-add':{const L=readLeisure();L.items.push({id:uid(),kind:'Movies',name:'Movies',weight:3,when:'evening'});if(!L.hours)L.hours=5;save();render();break}
  case'leis-del':{const L=readLeisure();L.items.splice(+a.dataset.i,1);save();render();break}
- case'about-photo-reset':{try{localStorage.removeItem('isp-about-photo')}catch(e){}render();toast('Original photo back');break}
+ case'about-photo-reset':{if(!isOwner())break;try{localStorage.removeItem('isp-about-photo')}catch(e){}render();toast('Original photo back');break}
  case's-del':S.sessions=S.sessions.filter(s=>s.id!==id);closeSheet();R();break;
  case'sess-focus':{const s=S.sessions.find(x=>x.id===id);F.courseId=s.courseId;F.taskId=s.taskId||'';location.hash='focus';break}
  case'link-task':{const x=S.sessions.find(q=>q.id===id);x.taskId=a.dataset.t;x.kind='task';save();sheet(sessionSheet(x));render();toast('Session linked to the task');break}
@@ -1141,7 +1163,7 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
  case'really-reset':{const em=S.profile.email;S=blank();S.profile.email=em;save();closeSheet();location.hash='';render();toast('Planner cleared');break}
  }});
 document.addEventListener('input',e=>{const n=e.target.name;if(e.target.dataset&&e.target.dataset.cb&&e.isTrusted)cbShow(e.target);if(n==='city'){const k=Object.keys(CITIES).find(c=>c.toLowerCase()===e.target.value.trim().toLowerCase());if(k){const f=e.target.form;f.lat.value=CITIES[k][0];f.lng.value=CITIES[k][1];toast('Location set to '+k)}}});
-document.addEventListener('change',e=>{if(e.target.id==='ttFile'){const f=e.target.files&&e.target.files[0];e.target.value='';if(f)handleUpload(f);return}if(e.target.id==='aboutPhotoIn'){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(!/^image\//.test(f.type))return toast('Pick an image file');const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const z=320,cv=document.createElement('canvas');cv.width=cv.height=z;const m=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(u);const out=cv.toDataURL('image/jpeg',.85);try{localStorage.setItem('isp-about-photo',out);toast('Photo changed in this browser')}catch(err){toast('That photo is too big to save here')}render()};im.onerror=()=>toast('Could not read that image');im.src=u;return}if(e.target.id==='photoIn'){const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type))return toast('Pick an image file');const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const z=128,cv=document.createElement('canvas');cv.width=cv.height=z;const m=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(u);let q=.82,out=cv.toDataURL('image/jpeg',q);while(out.length>12000&&q>.4){q-=.1;out=cv.toDataURL('image/jpeg',q)}S.profile.photo=out;save();render();toast('Photo saved ('+Math.round(out.length*.75/1024)+' KB)')};im.onerror=()=>toast('Could not read that image');im.src=u;return}if(e.target.id==='fcourse'){F.courseId=e.target.value;F.taskId='';render()}else if(e.target.id==='ftask'){F.taskId=e.target.value;const t=T(F.taskId);if(t&&t.courseId)F.courseId=t.courseId;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='ttFile'){const f=e.target.files&&e.target.files[0];e.target.value='';if(f)handleUpload(f);return}if(e.target.id==='aboutPhotoIn'){if(!isOwner())return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(!/^image\//.test(f.type))return toast('Pick an image file');const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const z=320,cv=document.createElement('canvas');cv.width=cv.height=z;const m=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(u);const out=cv.toDataURL('image/jpeg',.85);try{localStorage.setItem('isp-about-photo',out);toast('Photo changed in this browser')}catch(err){toast('That photo is too big to save here')}render()};im.onerror=()=>toast('Could not read that image');im.src=u;return}if(e.target.id==='photoIn'){const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type))return toast('Pick an image file');const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const z=128,cv=document.createElement('canvas');cv.width=cv.height=z;const m=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(u);let q=.82,out=cv.toDataURL('image/jpeg',q);while(out.length>12000&&q>.4){q-=.1;out=cv.toDataURL('image/jpeg',q)}S.profile.photo=out;save();render();toast('Photo saved ('+Math.round(out.length*.75/1024)+' KB)')};im.onerror=()=>toast('Could not read that image');im.src=u;return}if(e.target.id==='fcourse'){F.courseId=e.target.value;F.taskId='';render()}else if(e.target.id==='ftask'){F.taskId=e.target.value;const t=T(F.taskId);if(t&&t.courseId)F.courseId=t.courseId;render()}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button][data-act]')){e.preventDefault();e.target.click()}});
 
 render();

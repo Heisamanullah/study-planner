@@ -805,12 +805,11 @@ V.about=()=>{const ic={
  code:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>'};
  const I=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg>`;
  const LC={JavaScript:'#f1e05a',TypeScript:'#3178c6',Python:'#3572A5',HTML:'#e34c26',CSS:'#563d7c',Java:'#b07219'};
- const links=[['mail','Email','mailto:amanmansoor2006@gmail.com'],['gh','GitHub','https://github.com/Heisamanullah'],['li','LinkedIn','https://www.linkedin.com/in/aman-mansoor-937570371'],['ig','Instagram','https://www.instagram.com/heisaman_'],['tt','TikTok','https://www.tiktok.com/@amanullah_kataali'],['x','X','https://x.com/amanullah_kat']];
+ const links=[['mail','Email','mailto:amanmansoor2006@gmail.com'],['gh','GitHub','https://github.com/Heisamanullah'],['li','LinkedIn','https://www.linkedin.com/in/aman-mansoor-937570371'],['ig','Instagram','https://www.instagram.com/heisaman_']];
  const stack=['HTML','CSS','JavaScript','TypeScript','React','React Native','Tailwind CSS','Node.js','Express','FastAPI','Python','Java','PHP','C++'];
  const projects=[['study-planner','Dirasa: a study planner that builds your week around lectures, prayers and routines.','HTML'],['Light-House','House management system.','JavaScript'],['OS_WATCH_SIMULATION','Operating-system watch simulation.','TypeScript'],['AdaptiveWavnet-Product','Adaptive WaveNet product work.','Python'],['Shopping-App','Shopping app.','JavaScript'],['WorkoutApp','Workout tracking app.','JavaScript']];
- setTimeout(ghLive,0);
  return `
-<style>.prof{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+<style>.prof{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:stretch}.pright{display:flex}.plancard{flex:1;margin:0;display:flex;flex-direction:column;justify-content:center}
 .pc{text-align:left}.pc .ph{width:100%;max-width:260px;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:var(--soft);object-fit:cover;display:block}
 .pc h2{font-size:24px;margin:16px 0 0;line-height:1.2}.pc .hd{color:var(--mute);font-size:17px;margin:2px 0 12px}
 .pc .bio{font-size:15px;margin:0 0 14px}.pc .meta{display:grid;gap:7px;font-size:14px;color:var(--ink);margin:0 0 16px}
@@ -832,18 +831,14 @@ ${S.onboarded?'':pubNav('about')}<div class="top" style="margin-top:${S.onboarde
   <p class="bio">Full-stack developer and certified ethical hacker. I build clean, secure software, and I built Dirasa to help students keep a routine they can actually stick to.</p>
   <div class="meta"><span>${I('code')}Full-stack · Security</span><span>${I('pin')}Ghana</span><span>${I('mail')}<a href="mailto:amanmansoor2006@gmail.com">amanmansoor2006@gmail.com</a></span></div>
   <div class="lk">${links.map(([k,n,u])=>`<a href="${u}" target="_blank" rel="noopener">${I(k)}${n}</a>`).join('')}</div>
-  <div class="ghs" id="ghs"><span><b>19</b> repositories</span><span><b>9</b> following</span></div>
  </aside>
- <div style="display:grid;gap:18px">
-  <section class="card"><h3 class="secth">Tech stack</h3><div class="chips">${stack.map(x=>`<span>${x}</span>`).join('')}</div></section>
-  <section class="card"><h3 class="secth">Projects</h3><div class="pins">${projects.map(([n,d,l])=>`<a class="gpin" href="https://github.com/Heisamanullah/${n}" target="_blank" rel="noopener"><b>${I('gh')}${n}</b><p>${d}</p><small><i style="background:${LC[l]||'#999'}"></i>${l}</small></a>`).join('')}</div></section>
- <section class="card"><h2>How it plans</h2>
+ <div class="pright">
+ <section class="card plancard"><h2>How it plans</h2>
   <p style="margin:10px 0 0">Lectures, meals, prayers and your own routines are fixed. In the time that's left, each course gets hours according to its weight, how hard it is, how confident you feel, upcoming deadlines and how close the exam is. You can change how much each of those counts on your profile.</p>
   <p>Sessions you lock or add yourself never move. When you miss one, rescheduling puts that time back into free slots later in the week.</p>
  </section>
  </div>
 </div>`};
-function ghLive(){if(ghLive.done)return;fetch('https://api.github.com/users/Heisamanullah').then(r=>r.ok?r.json():null).then(u=>{if(!u)return;ghLive.done=1;const el=document.getElementById('ghs');if(el)el.innerHTML=`<span><b>${u.public_repos}</b> repositories</span><span><b>${u.followers}</b> followers</span><span><b>${u.following}</b> following</span>`}).catch(()=>{})}
 const BGS=[['sky','#2a9bc5','Sky'],['white','#ffffff','White'],['black','#111111','Black'],['blue','#2456c4','Blue'],['green','#2d6a4f','Green'],['purple','#6b4fa3','Purple'],['beige','#d8c7a4','Beige']];
 function curBg(){let b=S.profile.bg;if(!b)try{b=localStorage.getItem('isp-bg')}catch(e){}return BGS.some(x=>x[0]===b)?b:'sky'}
 function drawBg(){const b=curBg();document.documentElement.dataset.bg=b;const cur=BGS.find(x=>x[0]===b);document.querySelectorAll('[data-themebtn]').forEach(el=>el.innerHTML=`<span class="sw2" style="background:${cur[1]}"></span>${cur[2]} <span aria-hidden="true">▾</span>`);const m=$('#tmenu');if(m)m.innerHTML=BGS.map(([k,c,n])=>`<button data-act="setbg" data-k="${k}" class="${k===b?'on':''}"><span class="sw2" style="background:${c}"></span>${n}</button>`).join('')}

@@ -167,6 +167,16 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+/* one home for everyone's data: older addresses pass their saved planners on to the main address */
+(function(){const MAIN='dirasa-app.vercel.app',h=location.hostname;
+ if(/\.vercel\.app$/.test(h)&&h!==MAIN){const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^isp2[:-]|^isp-bg$/.test(k))data[k]=localStorage.getItem(k)}}catch(e){}
+  const keys=Object.keys(data);location.replace('https://'+MAIN+'/'+(keys.length?'#import='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data))))):location.hash));
+  document.documentElement.style.visibility='hidden';throw new Error('moving to '+MAIN)}
+ if(location.hash.indexOf('#import=')===0){try{const data=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(8))))));
+  for(const k in data){if(k.indexOf('isp2:')===0){let cur=null;try{cur=JSON.parse(localStorage.getItem(k))}catch(e){}const inc=JSON.parse(data[k]);if(!cur||(inc.updatedAt||0)>(cur.updatedAt||0))localStorage.setItem(k,data[k])}else if(!localStorage.getItem(k))localStorage.setItem(k,data[k])}}catch(e){}
+  history.replaceState(null,'',location.pathname)}})();
+</script>
+<script>
 {
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -311,8 +321,9 @@ function allocation(hours,fromDate=new Date()){const sc=scores(fromDate),tot=sc.
  return rows.sort((a,b)=>b.h-a.h)}
 function freeSlots(date,taken){const p=S.profile,L=+p.sessionLen,B=+p.breakLen,maxC=+p.maxConsec;
  let lo=tm(p.wake)+30,hi=tm(p.sleep)-30;if(ymd(date)===today()&&!freeSlots.all)lo=Math.max(lo,Math.ceil((nowMin()+10)/15)*15);
- const busy=dayBusy(date,{skipSessions:true}).concat(taken).map(b=>[b.start,b.end]).sort((a,b)=>a[0]-b[0]);
- const free=[];let cur=lo;for(const[s,e]of busy){if(s>cur)free.push([cur,Math.min(s,hi)]);cur=Math.max(cur,e)}if(cur<hi)free.push([cur,hi]);
+ const busy=dayBusy(date,{skipSessions:true}).concat(taken).map(b=>b.kind==='prayer'?[b.start-10,b.end+5]:[b.start,b.end]).sort((a,b)=>a[0]-b[0]);
+ const up5=x=>Math.ceil(x/5)*5,dn5=x=>Math.floor(x/5)*5;
+ const free=[];let cur=lo;for(const[s,e]of busy){if(s>cur)free.push([up5(cur),dn5(Math.min(s,hi))]);cur=Math.max(cur,e)}if(cur<hi)free.push([up5(cur),dn5(hi)]);
  const slots=[];for(const[a,b]of free){let t=a,run=0;while(b-t>=30){const len=Math.min(L,b-t);slots.push({start:t,end:t+len});run++;t+=len+(run>=maxC?Math.max(30,B*2):B);if(run>=maxC)run=0}}
  return slots}
 function energyBonus(start){const e=S.profile.energy;return(e==='morning'&&start<720)||(e==='afternoon'&&start>=720&&start<1020)||(e==='evening'&&start>=1020)}
@@ -832,7 +843,7 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(fid==='sessForm'){const s=S.sessions.find(x=>x.id===d.id);if(tm(d.end)<=tm(d.start))return toast('End must be after start');Object.assign(s,{date:d.date,start:d.start,end:d.end,courseId:d.courseId,locked:true,manual:1});save();closeSheet();render();toast('Moved and locked')}
  else if(fid==='routineForm'){const days=DAYS.map((_,i)=>d['d'+i]?i:-1).filter(i=>i>=0);if(!days.length)return toast('Pick at least one day');S.routines.push({id:uid(),label:d.label,start:d.start,end:d.end,days});save();closeSheet();render();toast('Routine added')}
  else if(fid==='newSession'){if(!d.courseId)return toast('Add a course first');if(tm(d.end)<=tm(d.start))return toast('End must be after start');S.sessions.push({id:uid(),date:d.date,start:d.start,end:d.end,courseId:d.courseId,taskId:null,locked:true,status:'planned',kind:'study',manual:1});save();closeSheet();render();toast('Session added')}
- else if(fid==='signinForm'){const em=(d.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Check your email address');try{sessionStorage.removeItem('isp2-out')}catch(x){}loadFor(em);save();location.hash='';render();toast(S.onboarded?'Welcome back':'Signed in as '+em)}
+ else if(fid==='signinForm'){const em=(d.email||'').trim().toLowerCase();DEMO=false;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Check your email address');try{sessionStorage.removeItem('isp2-out')}catch(x){}loadFor(em);save();location.hash='';render();toast(S.onboarded?'Welcome back':'Signed in as '+em)}
  else if(fid==='wizForm'){const p=S.profile,st=S.setupStep||0;
   if(st===0){['name','country','uni','programme'].forEach(k=>p[k]=(d[k]||'').trim());applyLevel(p,d)}
   if(st===2){S.courses.forEach(c=>{if(d['w_'+c.id]!==undefined){const w=+d['w_'+c.id]||0;if(w!==c.weight)c.auto=0;c.weight=w;c.difficulty=+d['d_'+c.id];c.confidence=+d['c_'+c.id];c.exam=d['e_'+c.id]||''}})}
@@ -848,7 +859,9 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(fid==='restoreForm'){try{const o=JSON.parse(d.txt);if(!o||!Array.isArray(o.courses))throw 0;S=Object.assign(blank(),o);save();closeSheet();render();toast('Backup restored')}catch(x){toast('That does not look like a planner backup')}}
  else if(fid==='setupForm'||fid==='profForm'){const p=S.profile;['name','uni','semester','country','programme','wake','sleep','energy','religion','mode'].forEach(k=>{if(d[k]!==undefined)p[k]=d[k].trim?d[k].trim():d[k]});applyLevel(p,d);
   ['weeklyHours','sessionLen','breakLen','maxConsec','dailyMax'].forEach(k=>{if(d[k]!==undefined)p[k]=+d[k]});p.studyDays=DAYS.map((_,i)=>d['sd'+i]?1:0);
-  if(fid==='profForm'){profEdit=false;p.meals=!!d.meals;['weight','difficulty','confidence','deadline','exam'].forEach(k=>p.factors[k]=+d['f-'+k]);Object.assign(p.prayer,{city:d.city,buffer:+d.buffer||20,lat:parseFloat(d.lat)||0,lng:parseFloat(d.lng)||0,method:d.method,asr:d.asr});save();toast('Preferences saved');render()}
+  if(fid==='profForm'){profEdit=false;p.meals=!!d.meals;['weight','difficulty','confidence','deadline','exam'].forEach(k=>p.factors[k]=+d['f-'+k]);{const la=parseFloat(d.lat),lo=parseFloat(d.lng),cc=CITIES[(d.city||'').trim()];Object.assign(p.prayer,{city:(d.city||'').trim()||p.prayer.city,buffer:+d.buffer||20,lat:isNaN(la)?(cc?cc[0]:p.prayer.lat):la,lng:isNaN(lo)?(cc?cc[1]:p.prayer.lng):lo,method:d.method||p.prayer.method,asr:d.asr||p.prayer.asr})}
+   let n=0;if(p.mode!=='manual'&&S.courses.length){n=generate(0).added||0;if(S.sessions.some(x=>x.date>=ymd(monday(1))&&x.date<ymd(monday(2)))||di(new Date())>=3)n+=generate(1).added||0}
+   save();toast(p.mode!=='manual'&&S.courses.length?'Saved. Your study plan now fits around '+(p.religion==='muslim'?'prayers, ':'')+'classes and your day':'Preferences saved');render()}
   else{if(!S.courses.length)return toast('Add at least one course first');S.onboarded=true;const r=generate(0);save();location.hash='home';render();toast(`Your week is ready: ${r.added} study sessions`)}}
 });
 function rangeDates(r){const s0=new Date();s0.setHours(0,0,0,0);let a,b;if(r==='week'){a=monday();b=addD(a,6)}else if(r==='month'){a=new Date(s0.getFullYear(),s0.getMonth(),1);b=new Date(s0.getFullYear(),s0.getMonth()+1,0)}else{a=monday();b=addD(a,16*7-1)}return[a,b]}

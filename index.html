@@ -100,6 +100,7 @@ a.plain{color:inherit;text-decoration:none}
 .pbar{height:4px;border-radius:4px;background:var(--soft);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc);transform-origin:left;animation:pbar 1.75s ease-out forwards}
 @keyframes ppop{to{opacity:1;transform:none}}@keyframes pbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes pin{from{opacity:0;transform:translateY(4px)}}@keyframes pfade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.pgrid span.f::after{animation:none;opacity:1;transform:none}.pbar i{animation:none}.pstep.pst-in{animation:none}}
+.cname{flex:1;font-weight:700;font-size:16px;color:var(--ink);border:1px solid transparent;background:transparent;padding:6px 8px;margin-left:-9px;border-radius:8px;min-height:0;box-shadow:none}.cname:hover{border-color:var(--line)}.cname:focus{border-color:var(--acc);background:var(--paper);outline:none}
 .lsl{display:grid;gap:8px;margin:2px 0 12px}.lsr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1fr) auto;gap:8px;align-items:center}
 @media(max-width:700px){.lsr{grid-template-columns:1fr 1fr;padding:10px;border:1px solid var(--line);border-radius:10px}.lsr button{justify-self:end}}
 .hint{font-size:12.5px;color:var(--mute);line-height:1.45}
@@ -504,8 +505,8 @@ V.setup=()=>{const p=S.profile,st=S.setupStep||0;
   <section class="card" style="margin-top:16px;padding:0"><div class="row" style="justify-content:space-between;padding:14px 18px"><h3>Your classes</h3><span class="cap">${S.lectures.length} added</span></div>
   ${S.lectures.length?S.lectures.slice().sort((a,b)=>a.day-b.day||tm(a.start)-tm(b.start)).map(l=>{const c=C(l.courseId);return `<div class="lrow"><span class="cap">${DAYS[l.day]}</span><span>${clk(l.start)}–${clk(l.end)}</span><b>${esc(c?c.name:l.title)}</b><span class="muted">${esc(l.type||'')}${l.venue?' · '+esc(l.venue):''}</span><button class="sm ghost" data-act="edit-lecture" data-id="${l.id}">Edit</button></div>`}).join(''):'<p class="muted" style="padding:0 18px 18px;margin:0">Nothing yet.</p>'}</section>
   <form id="wizForm" class="row wznav">${'<button type="button" class="ghost" data-act="wzback">Back</button>'}<button class="pri" type="submit">${S.lectures.length?'Continue':'Skip for now'}</button></form>`;
- else if(st===2){const tw=S.courses.reduce((a,c)=>a+(+c.weight||0),0);body=`<h1>Rate your courses</h1><p class="muted">Harder courses, lower confidence and closer exams get more study hours. Weights should add up to about 100%.</p>
-  <form id="wizForm" class="f">${S.courses.map(c=>`<div class="card crs"><div class="row" style="justify-content:space-between"><b>${esc(c.name)}</b><button type="button" class="sm ghost" data-act="del-course" data-id="${c.id}">Remove</button></div>
+ else if(st===2){const tw=S.courses.reduce((a,c)=>a+(+c.weight||0),0);body=`<h1>Rate your courses</h1><p class="muted">Harder courses, lower confidence and closer exams get more study hours. Weights should add up to about 100%. Click a course name to change it.</p>
+  <form id="wizForm" class="f">${S.courses.map(c=>`<div class="card crs"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px"><input class="cname" name="n_${c.id}" value="${esc(c.name)}" aria-label="Course name" title="Edit the course name"><button type="button" class="sm ghost" data-act="del-course" data-id="${c.id}">Remove</button></div>
    <div class="four"><label>Weight %<input type="number" name="w_${c.id}" min="0" max="100" value="${c.weight}"></label><label>Difficulty<select name="d_${c.id}">${[1,2,3,4,5].map(i=>`<option value="${i}"${+c.difficulty===i?' selected':''}>${DIFF[i]}</option>`).join('')}</select></label><label>Confidence<select name="c_${c.id}">${[1,2,3,4,5].map(i=>`<option value="${i}"${+c.confidence===i?' selected':''}>${['','Very low','Low','Okay','Good','Very good'][i]}</option>`).join('')}</select></label><label>Exam date<input type="date" name="e_${c.id}" value="${c.exam||''}"></label></div></div>`).join('')||'<p class="muted">No courses yet. Add one below, or go back and add your timetable.</p>'}
    <div class="row" style="justify-content:space-between"><button type="button" class="sm" data-act="add-course">Add a course</button><span class="cap">weights total ${tw}%</span></div>${nav()}</form>`}
  else if(st===3)body=`<h1>Your day</h1><p class="muted">The planner keeps these times free.</p>
@@ -813,6 +814,7 @@ function planAnim(){if(planAnim.on)return;planAnim.on=1;const mus=S.profile.reli
  document.body.appendChild(el);const st=el.querySelector('.pstep');
  steps.slice(1).forEach((t,i)=>setTimeout(()=>{st.textContent=t;st.classList.remove('pst-in');void st.offsetWidth;st.classList.add('pst-in');if(i===2)st.classList.add('pst-ok')},450*(i+1)));
  setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();planAnim.on=0;if(planAnim.q){const q=planAnim.q;planAnim.q=null;toast(q)}},300)},1900)}
+function keepNames(){document.querySelectorAll('.cname').forEach(i=>{const c=C(i.name.slice(2));if(c&&i.value.trim())c.name=i.value.trim()})}
 function isOwner(){try{return localStorage.getItem('isp-owner')==='1'}catch(e){return false}}
 function aboutPhoto(){if(!isOwner())return null;try{return localStorage.getItem('isp-about-photo')}catch(e){return null}}
 function ownerCheck(){const m=location.hash.match(/owner=([^&]+)/);if(!m)return false;const k=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname+'#about');if(k==='off'){try{localStorage.removeItem('isp-owner')}catch(e){}setTimeout(()=>toast('Owner mode is off on this device'),300);return true}if(!(window.crypto&&crypto.subtle))return true;crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)).then(b=>{const h=[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('');if(h==='1ceee784e2b53f77bbc5888dffd5a9e3a4d9e5394c213a946d2e79ef91cac5fd'){try{localStorage.setItem('isp-owner','1')}catch(e){}render();toast('Owner mode is on for this device')}});return true}
@@ -942,7 +944,7 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(fid==='signinForm'){const em=(d.email||'').trim().toLowerCase();DEMO=false;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Check your email address');try{sessionStorage.removeItem('isp2-out')}catch(x){}loadFor(em);save();location.hash='';render();toast(S.onboarded?'Welcome back':'Signed in as '+em)}
  else if(fid==='wizForm'){const p=S.profile,st=S.setupStep||0;
   if(st===0){['name','country','uni','programme'].forEach(k=>p[k]=(d[k]||'').trim());applyLevel(p,d)}
-  if(st===2){S.courses.forEach(c=>{if(d['w_'+c.id]!==undefined){const w=+d['w_'+c.id]||0;if(w!==c.weight)c.auto=0;c.weight=w;c.difficulty=+d['d_'+c.id];c.confidence=+d['c_'+c.id];c.exam=d['e_'+c.id]||''}})}
+  if(st===2){S.courses.forEach(c=>{if(d['w_'+c.id]!==undefined){const nn=(d['n_'+c.id]||'').trim();if(nn)c.name=nn;const w=+d['w_'+c.id]||0;if(w!==c.weight)c.auto=0;c.weight=w;c.difficulty=+d['d_'+c.id];c.confidence=+d['c_'+c.id];c.exam=d['e_'+c.id]||''}})}
   if(st===3){p.wake=d.wake;p.sleep=d.sleep;if(d.clock)p.clock=d.clock;p.meals=!!d.meals;p.religion=d.religion;Object.assign(p.prayer,{city:d.city||p.prayer.city,buffer:+d.buffer||20,lat:parseFloat(d.lat)||p.prayer.lat,lng:parseFloat(d.lng)||p.prayer.lng})}
   if(st===4){p.mode=d.mode||'hybrid';['weeklyHours','sessionLen','breakLen'].forEach(k=>p[k]=+d[k]||p[k]);p.energy=d.energy;p.studyDays=DAYS.map((_,i)=>d['sd'+i]?1:0);
    S.sessions=S.sessions.filter(x=>x.locked||x.manual||x.status!=='planned');if(p.mode!=='manual'){if(!S.courses.length){toast('Add at least one course first');S.setupStep=2;save();return render()}planAnim();generate(0);if(di(new Date())>=3)generate(1)}}
@@ -1100,9 +1102,9 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
  case'bgmenu':sheet('<h2>Page colour</h2><p class="muted">Pick the paper you like studying on.</p><div class="bgpick" data-bgpick style="margin:14px 0"></div><button class="ghost" data-act="close">Done</button>');drawBg();break;
  case'sample':loadSample();location.hash='home';render();toast('Sample week loaded');break;
  case'close':closeSheet();break;
- case'add-course':sheet(courseForm());break;
+ case'add-course':keepNames();sheet(courseForm());break;
  case'edit-course':sheet(courseForm(C(id)));break;
- case'del-course':S.courses=S.courses.filter(c=>c.id!==id);S.sessions=S.sessions.filter(s=>s.courseId!==id);S.lectures=S.lectures.filter(l=>l.courseId!==id);closeSheet();R();toast('Course deleted');break;
+ case'del-course':keepNames();S.courses=S.courses.filter(c=>c.id!==id);S.sessions=S.sessions.filter(s=>s.courseId!==id);S.lectures=S.lectures.filter(l=>l.courseId!==id);closeSheet();R();toast('Course deleted');break;
  case'add-lecture':sheet(lectureForm(a.dataset.d?{day:di(pd(a.dataset.d))}:undefined));break;
  case'edit-lecture':sheet(lectureForm(S.lectures.find(l=>l.id===id)));break;
  case'del-lecture':S.lectures=S.lectures.filter(l=>l.id!==id);closeSheet();R();break;

@@ -804,40 +804,29 @@ V.about=()=>{const ic={
  pin:'<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
  code:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>'};
  const I=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg>`;
- const LC={JavaScript:'#f1e05a',TypeScript:'#3178c6',Python:'#3572A5',HTML:'#e34c26',CSS:'#563d7c',Java:'#b07219'};
  const links=[['mail','Email','mailto:amanmansoor2006@gmail.com'],['gh','GitHub','https://github.com/Heisamanullah'],['li','LinkedIn','https://www.linkedin.com/in/aman-mansoor-937570371'],['ig','Instagram','https://www.instagram.com/heisaman_']];
- const stack=['HTML','CSS','JavaScript','TypeScript','React','React Native','Tailwind CSS','Node.js','Express','FastAPI','Python','Java','PHP','C++'];
- const projects=[['study-planner','Dirasa: a study planner that builds your week around lectures, prayers and routines.','HTML'],['Light-House','House management system.','JavaScript'],['OS_WATCH_SIMULATION','Operating-system watch simulation.','TypeScript'],['AdaptiveWavnet-Product','Adaptive WaveNet product work.','Python'],['Shopping-App','Shopping app.','JavaScript'],['WorkoutApp','Workout tracking app.','JavaScript']];
  return `
-<style>.prof{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:stretch}.pright{display:flex}.plancard{flex:1;margin:0;display:flex;flex-direction:column;justify-content:center}
-.pc{text-align:left}.pc .ph{width:100%;max-width:260px;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:var(--soft);object-fit:cover;display:block}
-.pc h2{font-size:24px;margin:16px 0 0;line-height:1.2}.pc .hd{color:var(--mute);font-size:17px;margin:2px 0 12px}
-.pc .bio{font-size:15px;margin:0 0 14px}.pc .meta{display:grid;gap:7px;font-size:14px;color:var(--ink);margin:0 0 16px}
-.pc .meta span{display:flex;gap:8px;align-items:center}.pc svg,.lk svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.lk{display:flex;flex-wrap:wrap;gap:8px}.lk a{display:inline-flex;gap:7px;align-items:center;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);text-decoration:none;font-size:13.5px;font-weight:600}
+<style>.prof{display:grid;gap:16px;max-width:860px}
+.pc{display:grid;grid-template-columns:112px minmax(0,1fr);gap:22px;align-items:start}.pc .ph{width:112px;height:112px;border-radius:50%;border:1px solid var(--line);background:var(--soft);object-fit:cover;display:block}
+.pc h2{font-size:22px;margin:0;line-height:1.2}.pc .hd{color:var(--mute);font-size:15px;margin:2px 0 8px}
+.pc .bio{font-size:15px;margin:0 0 10px}.pc .meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink);margin:0 0 12px}
+.pc .meta span{display:flex;gap:6px;align-items:center}.pc svg,.lk svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lk{display:flex;flex-wrap:wrap;gap:8px}.lk a{display:inline-flex;gap:7px;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);text-decoration:none;font-size:13.5px;font-weight:600}
 .lk a:hover{border-color:var(--acc);color:var(--acc)}
-.ghs{display:flex;gap:16px;font-size:14px;color:var(--mute);margin:14px 0 0}.ghs b{color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{padding:5px 11px;border-radius:999px;background:var(--accbg);color:var(--ink);font-size:13px;font-weight:600}
-.pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
-.gpin{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--paper);display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink)}
-.gpin:hover{border-color:var(--acc)}.gpin svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.gpin b{color:var(--acc);font-size:14.5px;display:flex;gap:7px;align-items:center}.gpin p{margin:0;font-size:13.5px;color:var(--mute);flex:1}
-.gpin small{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mute)}.gpin small i{width:11px;height:11px;border-radius:50%;display:inline-block}
-.secth{font-size:15px;margin:0 0 12px}
-@media(max-width:860px){.prof{grid-template-columns:1fr}.pc .ph{max-width:180px}}</style>
+.plancard h2{font-size:18px;margin:0}.plancard p{margin:8px 0 0;font-size:15px}
+@media(max-width:600px){.pc{grid-template-columns:1fr;gap:12px}.pc .ph{width:96px;height:96px}}</style>
 ${S.onboarded?'':pubNav('about')}<div class="top" style="margin-top:${S.onboarded?0:20}px"><div><p class="cap">About</p><h1>The developer</h1></div></div>
 <div class="prof">
- <aside class="pc"><img class="ph" src="https://avatars.githubusercontent.com/u/171711202?v=4" alt="Muhammad Amanullah Mansoor" onerror="this.style.display='none'">
-  <h2>Muhammad Amanullah Mansoor</h2><p class="hd">Heisamanullah</p>
+ <section class="card pc"><img class="ph" src="https://avatars.githubusercontent.com/u/171711202?v=4" alt="Muhammad Amanullah Mansoor" onerror="this.style.visibility='hidden'">
+  <div><h2>Muhammad Amanullah Mansoor</h2><p class="hd">Heisamanullah</p>
   <p class="bio">Full-stack developer and certified ethical hacker. I build clean, secure software, and I built Dirasa to help students keep a routine they can actually stick to.</p>
   <div class="meta"><span>${I('code')}Full-stack · Security</span><span>${I('pin')}Ghana</span><span>${I('mail')}<a href="mailto:amanmansoor2006@gmail.com">amanmansoor2006@gmail.com</a></span></div>
-  <div class="lk">${links.map(([k,n,u])=>`<a href="${u}" target="_blank" rel="noopener">${I(k)}${n}</a>`).join('')}</div>
- </aside>
- <div class="pright">
+  <div class="lk">${links.map(([k,n,u])=>`<a href="${u}" target="_blank" rel="noopener">${I(k)}${n}</a>`).join('')}</div></div>
+ </section>
  <section class="card plancard"><h2>How it plans</h2>
-  <p style="margin:10px 0 0">Lectures, meals, prayers and your own routines are fixed. In the time that's left, each course gets hours according to its weight, how hard it is, how confident you feel, upcoming deadlines and how close the exam is. You can change how much each of those counts on your profile.</p>
+  <p>Lectures, meals, prayers and your own routines are fixed. In the time that's left, each course gets hours according to its weight, how hard it is, how confident you feel, upcoming deadlines and how close the exam is. You can change how much each of those counts on your profile.</p>
   <p>Sessions you lock or add yourself never move. When you miss one, rescheduling puts that time back into free slots later in the week.</p>
  </section>
- </div>
 </div>`};
 const BGS=[['sky','#2a9bc5','Sky'],['white','#ffffff','White'],['black','#111111','Black'],['blue','#2456c4','Blue'],['green','#2d6a4f','Green'],['purple','#6b4fa3','Purple'],['beige','#d8c7a4','Beige']];
 function curBg(){let b=S.profile.bg;if(!b)try{b=localStorage.getItem('isp-bg')}catch(e){}return BGS.some(x=>x[0]===b)?b:'sky'}

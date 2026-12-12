@@ -75,6 +75,10 @@ a.plain{color:inherit;text-decoration:none}
 .bgpick{display:flex;gap:7px;flex-wrap:wrap}.bgpick button{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);box-shadow:none}
 .bgpick button.on{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.grow{animation:grow 1s cubic-bezier(.22,.8,.24,1) both}@keyframes grow{from{width:0}}
+.days i{animation:rise .9s cubic-bezier(.22,.8,.24,1) both}@keyframes rise{from{height:0}}
+@media (prefers-reduced-motion:reduce){.grow,.days i{animation:none}}.noanim .grow,.noanim .days i{animation:none}
+.hint{font-size:12.5px;color:var(--mute);line-height:1.45}
 </style>
 </head>
 <body>
@@ -185,7 +189,7 @@ const daysBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const hrs=m=>{const h=m/60;return (Math.round(h*10)/10).toString().replace(/\.0$/,'')+'h'};
 const COLORS=['#2d6a4f','#3d5a80','#b5654a','#a07c2c','#6d4c7d','#2a7f86','#7a8b3a','#9c4f6b'];
 const DIFF=['','Easy','Fair','Medium','Hard','Very hard'];
-const CATS=['Homework','Assignment','Reading','Revision','Practical','Group project','Exam prep','Personal'];
+const CATS=['Homework','Assignment','Essay','Reading','Revision','Practical','Group project','Exam prep','Personal'];
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
 
 const UNI={
@@ -224,6 +228,10 @@ const CITIES={"Accra":[5.6037,-0.187],"Kumasi":[6.6885,-1.6244],"Tamale":[9.4008
 const PROGS=["Computer Science","Information Technology","Software Engineering","Computer Engineering","Electrical and Electronic Engineering","Mechanical Engineering","Civil Engineering","Chemical Engineering","Mathematics","Statistics","Actuarial Science","Physics","Chemistry","Biochemistry","Biology","Medicine and Surgery","Nursing","Pharmacy","Medical Laboratory Science","Law","Economics","Accounting","Finance","Business Administration","Marketing","Human Resource Management","Political Science","Psychology","Sociology","Communication Studies","English","Architecture","Agriculture","Education"];
 const SEMS=["Year 1 · Semester 1","Year 1 · Semester 2","Year 2 · Semester 1","Year 2 · Semester 2","Year 3 · Semester 1","Year 3 · Semester 2","Year 4 · Semester 1","Year 4 · Semester 2","Level 100 · First semester","Level 100 · Second semester","Level 200 · First semester","Level 200 · Second semester","Level 300 · First semester","Level 300 · Second semester","Level 400 · First semester","Level 400 · Second semester","Masters · Semester 1","Masters · Semester 2"];
 
+function lvlOf(p){if(p.level)return p.level;const m=/Level\s*(\d)00/.exec(p.semester||'')||/Year\s*(\d)/.exec(p.semester||'');return m?String(Math.min(4,+m[1])*100):'100'}
+function semOf(p){if(p.sem)return p.sem;return /Second|Semester 2/.test(p.semester||'')?'Second semester':'First semester'}
+function levelSem(p){const L=lvlOf(p),M=semOf(p);return `<div class="two"><label>Level<select name="level">${['100','200','300','400'].map(v=>`<option value="${v}"${v===L?' selected':''}>Level ${v}</option>`).join('')}</select></label><label>Semester<select name="sem2">${['First semester','Second semester'].map(v=>`<option${v===M?' selected':''}>${v}</option>`).join('')}</select></label></div><p class="hint" style="margin:-4px 0 0">There are only two semesters in a year, and levels run from 100 to 400.</p>`}
+function applyLevel(p,d){if(d.level){p.level=d.level;p.sem=d.sem2||'First semester';p.semester='Level '+p.level+' · '+p.sem}}
 function cbList(key,inp){if(key==='country')return Object.keys(UNI).sort();if(key==='city')return Object.keys(CITIES).sort();if(key==='prog')return PROGS;if(key==='sem')return SEMS;
  if(key==='course')return S.courses.map(c=>c.name);if(key==='uni'){const f=inp.form,cv=f&&f.country?f.country.value:'';const k=Object.keys(UNI).find(c=>c.toLowerCase()===cv.trim().toLowerCase());return k?UNI[k]:[].concat(...Object.values(UNI)).sort()}return[]}
 const cb=(name,key,val,ph)=>`<div class="cb"><input name="${name}" data-cb="${key}" value="${esc(val||'')}" placeholder="${esc(ph||'Type or pick from the list')}" autocomplete="off" role="combobox" aria-expanded="false"><button type="button" class="cbt" data-act="cbopen" tabindex="-1" aria-label="Show options">▾</button><div class="cbl" role="listbox" hidden></div></div>`;
@@ -387,7 +395,7 @@ V.how=()=>`${pubNav('how')}
  ${[['Course weight',25],['Difficulty',20],['Low confidence',15],['Upcoming deadlines',20],['Exam proximity',20]].map(([n,v])=>`<div class="fx"><span>${n}</span><span class="row" style="flex-wrap:nowrap"><i style="width:${v*3}%"></i><small class="muted">${v}%</small></span></div>`).join('')}</section>
  <section class="card"><h3>Three ways to plan</h3>${[['Plan it with me','Lock the sessions you care about. The planner arranges the rest and only moves unlocked sessions when things change.'],['Plan it for me','Every study block is placed automatically and re-planned when you ask.'],['I\'ll plan myself','Nothing is added automatically; you drag in your own study blocks.']].map(([t,d])=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${t}</b><p class="muted" style="margin:3px 0 0;font-size:14px">${d}</p></div>`).join('')}</section></div>
 <section class="card faq"><h3>Questions</h3>
-${[['Do I need a password?','No. Sign in with your email and your planner opens where you left it.'],['Can I get my timetable into Google Calendar?','Yes. Export a calendar file (.ics) for Google Calendar, Apple Calendar or Outlook, or a spreadsheet (.csv) for Excel.'],['What happens if I miss a session?','Mark it missed, press Reschedule, and the missed time is placed in free slots later in the week without touching your locked sessions.'],['Does it handle prayer times?','Optionally. Choose your city and the five daily prayers are calculated and kept free, with a longer block for Jumu\'ah on Fridays.'],['Is it free?','Yes.']].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
+${[['How do I sign in?','With your email. Your planner opens where you left it.'],['Can I get my timetable into Google Calendar?','Yes. Export a calendar file (.ics) for Google Calendar, Apple Calendar or Outlook, or a spreadsheet (.csv) for Excel.'],['What happens if I miss a session?','Mark it missed, press Reschedule, and the missed time is placed in free slots later in the week without touching your locked sessions.'],['Does it handle prayer times?','Optionally. Choose your city and the five daily prayers are calculated and kept free, with a longer block for Jumu\'ah on Fridays.'],['Is it free?','Yes.']].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
 <div class="row" style="justify-content:center;margin:30px 0 10px"><button class="pri" data-act="go" data-to="">Create my planner</button><button data-act="demo">Try the demo first</button></div></div>`;
 V.signin=()=>pubNav('')+`
 <style>.sg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:center;min-height:76vh}
@@ -406,7 +414,7 @@ V.signin=()=>pubNav('')+`
    <li>${'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'}<span><b>Hours go where they're needed</b>Harder courses, close exams and due work get more time.</span></li>
    <li>${'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>'}<span><b>Focus, then track it</b>A focus timer, missed-session rescheduling and honest weekly stats.</span></li>
   </ul><div class="row" style="margin-top:24px"><button data-act="demo">Try the demo</button><button class="ghost" data-act="go" data-to="how">See how it works</button></div></div>
- <div class="sgc"><h2>Sign in</h2><p class="muted" style="margin:6px 0 0">Just your email. No password.</p>
+ <div class="sgc"><h2>Sign in</h2><p class="muted" style="margin:6px 0 0">Sign in with your email.</p>
   <form id="signinForm" class="f"><label>Email<input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
   <button class="pri" type="submit" style="min-height:46px">Continue</button></form>
   <p class="cap" style="margin:18px 0 0;font-weight:400">Built by Muhammad Amanullah Mansoor · <button class="ghost sm" data-act="go" data-to="about" style="padding:0;min-height:0;text-decoration:underline">about &amp; contact</button></p></div>
@@ -420,7 +428,7 @@ V.setup=()=>{const p=S.profile,st=S.setupStep||0;
  if(st===0)body=`<h1>Tell us about you</h1><p class="muted">This helps the planner and your profile.</p>
   <form id="wizForm" class="f card"><label>Your name<input name="name" required value="${esc(p.name)}" autocomplete="name"></label>
   <div class="two"><label>Country${cb('country','country',p.country)}</label><label>University${cb('uni','uni',p.uni)}</label></div>
-  <div class="two"><label>Programme${cb('programme','prog',p.programme)}</label><label>Year and semester${cb('semester','sem',p.semester)}</label></div>${nav()}</form>`;
+  <label>Programme${cb('programme','prog',p.programme)}</label>${levelSem(p)}${nav()}</form>`;
  else if(st===1)body=`<h1>Add your class timetable</h1><p class="muted">Your lectures become fixed blocks. The planner never puts study time on top of them.</p>
   <div class="opts2"><label class="up card"><input type="file" id="ttFile" accept=".csv,.txt,.tsv,.xlsx,.xls,.pdf,image/*" style="position:absolute;opacity:0;width:1px;height:1px">
    <b>Upload it</b><span class="muted">A photo or screenshot, PDF, Excel or CSV file. You check every class before it's added.</span><span class="btnf" style="margin-top:10px;align-self:flex-start">Choose a file</span></label>
@@ -640,7 +648,7 @@ V.courses=()=>{const al=allocation(+S.profile.weeklyHours),mx=Math.max(1,...al.m
 .al{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px;gap:12px;align-items:center;padding:7px 0;font-size:14px}</style>
 <div class="top"><div><p class="cap">${S.courses.length} courses · weights add up to ${tw}%</p><h1>Courses</h1></div><button class="pri" data-act="add-course">Add a course</button></div>
 <section class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><div><h3>Where your ${S.profile.weeklyHours} hours go</h3><p class="muted" style="margin:4px 0 0">Weight, difficulty, confidence, deadlines and exam dates all count. Tune the mix on your profile.</p></div></div>
- <div style="margin-top:12px">${al.map(a=>`<div class="al"><span>${esc(a.c.name)}</span><div style="height:12px;background:var(--soft);border-radius:9px"><div style="height:100%;width:${a.h/mx*100}%;background:${a.c.color};border-radius:9px"></div></div><b style="font-size:16px;font-weight:650">${a.h}h</b></div>`).join('')||'<p class="muted">Add courses to see the split.</p>'}</div></section>
+ <div style="margin-top:12px">${al.map((a,i)=>`<div class="al"><span>${esc(a.c.name)}</span><div style="height:12px;background:var(--soft);border-radius:9px"><div class="grow" style="height:100%;width:${a.h/mx*100}%;background:${a.c.color};border-radius:9px;animation-delay:${i*90}ms"></div></div><b style="font-size:16px;font-weight:650" data-count="${a.h}" data-delay="${i*90}">${a.h}h</b></div>`).join('')||'<p class="muted">Add courses to see the split.</p>'}</div></section>
 <div class="cgrid">${S.courses.map(c=>{const ex=c.exam?daysBetween(today(),c.exam):null;const open=S.tasks.filter(t=>t.courseId===c.id&&t.status!=='done').length;const lec=S.lectures.filter(l=>l.courseId===c.id).length;
  return `<article class="card cc" style="--c:${c.color}"><p class="cap" style="margin:0"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c.color};margin-right:6px"></span>${esc(c.code||'course')}${c.credits?' · '+c.credits+' credits':''}</p><h3>${esc(c.name)}</h3>
  <dl><dt>Weight</dt><dd>${c.weight}%</dd><dt>Difficulty</dt><dd><div class="meter">${[1,2,3,4,5].map(i=>`<i class="${i<=c.difficulty?'on':''}"></i>`).join('')}</div></dd><dt>Confidence</dt><dd><div class="meter">${[1,2,3,4,5].map(i=>`<i class="${i<=c.confidence?'on':''}"></i>`).join('')}</div></dd>
@@ -668,7 +676,7 @@ ${[[hrs(st.week),'focused this week'],[hrs(tot),'focused all time'],[past.length
  <section class="card"><h3>Planned and actual, by course</h3><p class="cap" style="margin:2px 0 8px">one box per planned hour · filled as you study</p>
   ${per.map(p=>`<div class="wkrow"><div class="row"><span>${esc(p.c.name)}</span><span class="muted">${Math.round(p.act/6)/10} of ${Math.round(p.plan/6)/10}h</span></div>${hb(p.act/60,p.plan/60)}</div>`).join('')||'<p class="muted">No courses yet.</p>'}</section>
  <section class="card"><h3>Last 14 days</h3><p class="cap" style="margin:2px 0 0">${st.streak} day streak · best day ${hrs(Math.max(0,...last.map(x=>x.m)))}</p>
-  <div class="days">${last.map(x=>`<div title="${hrs(x.m)}"><i style="height:${x.m/lm*100}%;${ymd(x.d)===today()?'opacity:1;background:var(--acc)':''}"></i>${x.d.toLocaleDateString(undefined,{weekday:'narrow'})}</div>`).join('')}</div></section>
+  <div class="days">${last.map((x,k)=>`<div title="${hrs(x.m)}"><i style="animation-delay:${k*60}ms;height:${x.m/lm*100}%;${ymd(x.d)===today()?'opacity:1;background:var(--acc)':''}"></i>${x.d.toLocaleDateString(undefined,{weekday:'narrow'})}</div>`).join('')}</div></section>
  <section class="card"><h3>Sessions</h3><p style="font-size:15px">${done} done, ${miss} missed or not marked. ${miss?'Missed time goes back into the pool the next time you reschedule.':''}</p>${miss?'<button class="sm" data-act="review-missed">Review missed sessions</button>':''}</section>
  <section class="card"><h3>Exams ahead</h3><div class="lst" style="margin-top:8px">${S.courses.filter(c=>c.exam&&c.exam>=today()).sort((a,b)=>a.exam.localeCompare(b.exam)).map(c=>{const dd=daysBetween(today(),c.exam);return `<div><span style="flex:1">${esc(c.name)}</span><b style="font-size:20px;font-weight:650">${dd}</b><small class="muted">day${dd===1?'':'s'}</small></div>`}).join('')||'<p class="muted">Add exam dates on the Courses page.</p>'}</div></section>
  <section class="card"><h3>Weekly review</h3><p style="font-size:15px;margin-bottom:0">${weekly()}</p></section>
@@ -680,7 +688,7 @@ function weekly(){const mon=ymd(monday());const wk=S.focus.filter(f=>f.date>=mon
 
 /* profile */
 let profEdit=false;
-V.profile=()=>{const p=S.profile,f=p.factors;if(!profEdit){const rows=[['Email',p.email],['Country',p.country],['University',p.uni],['Programme',p.programme],['Year and semester',p.semester]];
+V.profile=()=>{const p=S.profile,f=p.factors;if(!profEdit){const rows=[['Email',p.email],['Country',p.country],['University',p.uni],['Programme',p.programme],['Level and semester',p.semester]];
  const pref=[['Day','Up at '+ft12(tm(p.wake))+', asleep by '+ft12(tm(p.sleep))],['Study','About '+p.weeklyHours+' hours a week, '+p.sessionLen+'-minute sessions, best in the '+p.energy],['Study days',DAYS.filter((_,i)=>p.studyDays[i]).join(', ')||'none'],['Planning',{hybrid:'Plan it with me (hybrid)',auto:'Plan it for me (automatic)',manual:'I plan myself (manual)'}[p.mode]],['Prayer times',p.religion==='muslim'?'On, '+(p.prayer.city||'custom location'):'Off'],['Courses',S.courses.length+' courses, '+S.lectures.length+' classes a week']];
  return `<style>.pv{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}.pvh{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.pvh h2{font-size:26px}
  .dl{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:0;margin:14px 0 0}.dl dt,.dl dd{padding:10px 0;border-top:1px solid var(--line);margin:0;font-size:14px}.dl dt{color:var(--mute)}
@@ -698,7 +706,7 @@ V.profile=()=>{const p=S.profile,f=p.factors;if(!profEdit){const rows=[['Email',
   <div class="row" style="gap:16px">${avatar('lg')}<div class="row"><label class="btnf" style="cursor:pointer">${p.photo?'Change photo':'Add a photo'}<input type="file" id="photoIn" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>${p.photo?'<button type="button" class="sm ghost" data-act="rm-photo">Remove</button>':''}<small class="muted" style="width:100%">Shrunk to a small square, about 5 KB.</small></div></div>
   <label>Name<input name="name" value="${esc(p.name)}"></label>
   <div class="two"><label>Country${cb('country','country',p.country)}</label><label>University${cb('uni','uni',p.uni)}</label></div>
-  <div class="two"><label>Programme${cb('programme','prog',p.programme)}</label><label>Year and semester${cb('semester','sem',p.semester)}</label></div>
+  <label>Programme${cb('programme','prog',p.programme)}</label>${levelSem(p)}
   <div class="two"><label>Wake up<input type="time" name="wake" value="${p.wake}"></label><label>Sleep<input type="time" name="sleep" value="${p.sleep}"></label></div>
   <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="meals"${p.meals?' checked':''}>Keep lunch (12:30) and dinner (19:00) free</label>
  </section>
@@ -744,7 +752,10 @@ function curBg(){let b=S.profile.bg;if(!b)try{b=localStorage.getItem('isp-bg')}c
 function drawBg(){const b=curBg();document.documentElement.dataset.bg=b;const cur=BGS.find(x=>x[0]===b);document.querySelectorAll('[data-themebtn]').forEach(el=>el.innerHTML=`<span class="sw2" style="background:${cur[1]}"></span>${cur[2]} <span aria-hidden="true">▾</span>`);const m=$('#tmenu');if(m)m.innerHTML=BGS.map(([k,c,n])=>`<button data-act="setbg" data-k="${k}" class="${k===b?'on':''}"><span class="sw2" style="background:${c}"></span>${n}</button>`).join('')}
 /* ---------- render + routing ---------- */
 let forceRoute=null;
-function render(){let h=(location.hash||'').slice(1);if(forceRoute!==null){h=forceRoute;forceRoute=null}
+function countUp(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.querySelectorAll('[data-count]').forEach(el=>{const to=+el.dataset.count,d=+(el.dataset.delay||0),dec=String(el.dataset.count).includes('.')?1:0,t0=performance.now();
+ const step=now=>{let p=(now-t0-d)/1000;p=Math.max(0,Math.min(1,p));const e=1-Math.pow(1-p,3);el.textContent=(to*e).toFixed(dec)+'h';if(p<1&&el.isConnected)requestAnimationFrame(step)};el.textContent=(0).toFixed(dec)+'h';requestAnimationFrame(step)})}
+function render(){const prevR=route;_render();const same=prevR===route;document.body.classList.toggle('noanim',same);if(!same)countUp()}
+function _render(){let h=(location.hash||'').slice(1);if(forceRoute!==null){h=forceRoute;forceRoute=null}
  if(h==='about')route='about';else if(h==='how'&&!S.onboarded)route='how';else if(!S.profile.email)route='signin';else if(!S.onboarded)route='setup';else route=VIEWS.some(v=>v[0]===h)?h:'home';
  document.body.classList.toggle('pub',!S.onboarded);drawNav(S.onboarded?route:'');drawBg();const me=$('#me');if(me)me.innerHTML=avatar()+'<span>'+esc(S.profile.name||'Your profile')+'<small>'+esc(S.profile.semester||'add a photo')+'</small></span>';const mp=$('#mphoto');if(mp)mp.innerHTML=avatar();
  document.querySelector('.side').style.display=S.onboarded?'':'none';document.querySelector('.app').style.gridTemplateColumns=S.onboarded?'':'1fr';$('#bnav').style.display=S.onboarded?'':'none';
@@ -823,7 +834,7 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(fid==='newSession'){if(!d.courseId)return toast('Add a course first');if(tm(d.end)<=tm(d.start))return toast('End must be after start');S.sessions.push({id:uid(),date:d.date,start:d.start,end:d.end,courseId:d.courseId,taskId:null,locked:true,status:'planned',kind:'study',manual:1});save();closeSheet();render();toast('Session added')}
  else if(fid==='signinForm'){const em=(d.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Check your email address');try{sessionStorage.removeItem('isp2-out')}catch(x){}loadFor(em);save();location.hash='';render();toast(S.onboarded?'Welcome back':'Signed in as '+em)}
  else if(fid==='wizForm'){const p=S.profile,st=S.setupStep||0;
-  if(st===0){['name','country','uni','programme','semester'].forEach(k=>p[k]=(d[k]||'').trim())}
+  if(st===0){['name','country','uni','programme'].forEach(k=>p[k]=(d[k]||'').trim());applyLevel(p,d)}
   if(st===2){S.courses.forEach(c=>{if(d['w_'+c.id]!==undefined){const w=+d['w_'+c.id]||0;if(w!==c.weight)c.auto=0;c.weight=w;c.difficulty=+d['d_'+c.id];c.confidence=+d['c_'+c.id];c.exam=d['e_'+c.id]||''}})}
   if(st===3){p.wake=d.wake;p.sleep=d.sleep;p.meals=!!d.meals;p.religion=d.religion;Object.assign(p.prayer,{city:d.city||p.prayer.city,buffer:+d.buffer||20,lat:parseFloat(d.lat)||p.prayer.lat,lng:parseFloat(d.lng)||p.prayer.lng})}
   if(st===4){p.mode=d.mode||'hybrid';['weeklyHours','sessionLen','breakLen'].forEach(k=>p[k]=+d[k]||p[k]);p.energy=d.energy;p.studyDays=DAYS.map((_,i)=>d['sd'+i]?1:0);
@@ -835,7 +846,7 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(fid==='photoForm'){}
  else if(fid==='importForm'){const rows=parseTT(d.txt);if(!rows.length)return toast('No rows found');sheet(reviewImport(rows))}
  else if(fid==='restoreForm'){try{const o=JSON.parse(d.txt);if(!o||!Array.isArray(o.courses))throw 0;S=Object.assign(blank(),o);save();closeSheet();render();toast('Backup restored')}catch(x){toast('That does not look like a planner backup')}}
- else if(fid==='setupForm'||fid==='profForm'){const p=S.profile;['name','uni','semester','country','programme','wake','sleep','energy','religion','mode'].forEach(k=>{if(d[k]!==undefined)p[k]=d[k].trim?d[k].trim():d[k]});
+ else if(fid==='setupForm'||fid==='profForm'){const p=S.profile;['name','uni','semester','country','programme','wake','sleep','energy','religion','mode'].forEach(k=>{if(d[k]!==undefined)p[k]=d[k].trim?d[k].trim():d[k]});applyLevel(p,d);
   ['weeklyHours','sessionLen','breakLen','maxConsec','dailyMax'].forEach(k=>{if(d[k]!==undefined)p[k]=+d[k]});p.studyDays=DAYS.map((_,i)=>d['sd'+i]?1:0);
   if(fid==='profForm'){profEdit=false;p.meals=!!d.meals;['weight','difficulty','confidence','deadline','exam'].forEach(k=>p.factors[k]=+d['f-'+k]);Object.assign(p.prayer,{city:d.city,buffer:+d.buffer||20,lat:parseFloat(d.lat)||0,lng:parseFloat(d.lng)||0,method:d.method,asr:d.asr});save();toast('Preferences saved');render()}
   else{if(!S.courses.length)return toast('Add at least one course first');S.onboarded=true;const r=generate(0);save();location.hash='home';render();toast(`Your week is ready: ${r.added} study sessions`)}}
@@ -876,27 +887,83 @@ async function pdfToImage(file){await loadScript('https://cdnjs.cloudflare.com/a
  const doc=await L.getDocument({data:await file.arrayBuffer()}).promise,pg=await doc.getPage(1),vp=pg.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
  let text='';try{const tc=await pg.getTextContent();text=tc.items.map(i=>i.str).join(' ')}catch(e){}
  return{blob:await new Promise(r=>cv.toBlob(r,'image/png')),text}}
-async function handleUpload(file){const n=file.name.toLowerCase();sheet('<h2>Reading your timetable…</h2><p class="muted">This can take up to half a minute for photos and PDFs.</p><div class="wzbar" style="margin-top:14px"><i class="busy" style="width:35%"></i></div>');
+/* ---------- reading photos and PDFs in the browser ---------- */
+const DAYRX=/^(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(day|nesday|rsday|urday|sday)?\.?$/i;
+function dayOf(w){const m=DAYRX.exec(String(w).trim());return m?DMAP[m[1].slice(0,3).toLowerCase()]:undefined}
+function hm(h,m,ap){h=+h;m=+(m||0);if(ap){if(/p/i.test(ap)&&h<12)h+=12;if(/a/i.test(ap)&&h===12)h=0}else if(h>=1&&h<=6)h+=12;return h<24&&m<60?pad(h)+':'+pad(m):null}
+const TRANGE=/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*(?:-|–|—|to)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/i;
+const TONE=/^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/i;
+function lineRows(lines){const out=[];let cur;
+ for(const L of lines){const txt=L.map(w=>w.t).join(' ').replace(/\s+/g,' ').trim();if(!txt)continue;
+  const ds=L.map(w=>dayOf(w.t)).filter(d=>d!==undefined);const tr=TRANGE.exec(txt);
+  if(ds.length&&!tr&&txt.split(' ').length<=2){cur=ds[0];continue}
+  if(!tr)continue;const day=ds.length?ds[0]:cur;if(day===undefined)continue;
+  const ap2=tr[6]||'',ap1=tr[3]||(ap2&&+tr[1]<=+tr[4]?ap2:'');
+  const start=hm(tr[1],tr[2],ap1),end=hm(tr[4],tr[5],ap2);
+  const segs=[];let sg=[];L.forEach((w,i)=>{const h=(w.y1-w.y0)||12;if(i&&w.x0-L[i-1].x1>Math.max(14,h*1.1)){segs.push(sg);sg=[]}sg.push(w.t)});segs.push(sg);
+  const keep=segs.map(x=>x.join(' ').trim()).filter(x=>x&&!TRANGE.test(x)&&!x.split(' ').every(w=>dayOf(w)!==undefined||TONE.test(w)||/^[-–—to]+$/i.test(w)));
+  let rest,venue='';if(keep.length>=2){venue=keep.pop();rest=keep.join(' ')}else{rest=txt.replace(tr[0],' ').split(' ').filter(w=>dayOf(w)===undefined).join(' ');const vm=rest.match(/\s[-–|,]\s*([^,|–-]{2,30})$/);if(vm){venue=vm[1].trim();rest=rest.slice(0,vm.index)}}
+  rest=rest.replace(/^[\s,;:|–-]+|[\s,;:|–-]+$/g,'').trim();
+  if(rest.length>1)out.push({course:rest,day:DAYS[day],start,end,venue})}
+ return out}
+function gridRows(words){const days=words.filter(w=>dayOf(w.t)!==undefined),times=words.filter(w=>TONE.test(w.t)||TRANGE.test(w.t));
+ if(days.length<2||times.length<2)return[];
+ const spread=a=>Math.max(...a)-Math.min(...a);const cx=w=>(w.x0+w.x1)/2,cy=w=>(w.y0+w.y1)/2;
+ const daysAcross=spread(days.map(cy))<spread(days.map(cx)); // day names form a header row
+ const dPos=w=>daysAcross?cx(w):cy(w),tPos=w=>daysAcross?cy(w):cx(w);
+ const tl=times.map(w=>{const m=TRANGE.exec(w.t)||TONE.exec(w.t);return{p:tPos(w),t:hm(m[1],m[2],m[3]||m[6])}}).filter(x=>x.t).sort((a,b)=>a.p-b.p);
+ const dl=days.map(w=>({p:dPos(w),d:dayOf(w.t)})).sort((a,b)=>a.p-b.p);
+ const label=new Set([...days,...times]);const cells={};
+ for(const w of words){if(label.has(w)||w.t.length<2)continue;
+  const d=dl.reduce((a,b)=>Math.abs(b.p-dPos(w))<Math.abs(a.p-dPos(w))?b:a);
+  if(Math.abs(d.p-dPos(w))>(daysAcross?(w.x1-w.x0)+140:60))continue;
+  let k=-1;for(let i=0;i<tl.length;i++)if(tl[i].p<=tPos(w)+12)k=i;if(k<0)continue;
+  const key=d.d+'|'+k;(cells[key]=cells[key]||[]).push(w)}
+ const out=[];for(const key in cells){const [d,k]=key.split('|').map(Number);const name=toLines(cells[key]).map(l=>l.map(w=>w.t).join(' ')).join(' ').trim();const start=tl[k].t;const nx=tl[k+1];const end=nx?nx.t:pad((+start.slice(0,2)+1)%24)+start.slice(2);
+  out.push({course:name,day:DAYS[d],start,end,venue:''})}
+ // join a class that runs over two neighbouring slots
+ out.sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.start.localeCompare(b.start));
+ return out.filter((r,i)=>!(i&&out[i-1].day===r.day&&out[i-1].course===r.course&&out[i-1].end===r.start&&(out[i-1].end=r.end)))}
+function toLines(words){const ws=[...words].sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1));const lines=[];
+ for(const w of ws){const h=(w.y1-w.y0)||10;const L=lines.find(l=>Math.abs(l.y-(w.y0+w.y1)/2)<h*0.55);if(L){L.ws.push(w)}else lines.push({y:(w.y0+w.y1)/2,ws:[w]})}
+ return lines.sort((a,b)=>a.y-b.y).map(l=>l.ws.sort((a,b)=>a.x0-b.x0))}
+function wordsToRows(words){const a=cleanRows(lineRows(toLines(words))),b=cleanRows(gridRows(words));return a.length>=b.length?a:b}
+async function pdfWords(file){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const doc=await L.getDocument({data:await file.arrayBuffer()}).promise;const words=[];let off=0;const pages=[];
+ for(let n=1;n<=Math.min(doc.numPages,3);n++){const pg=await doc.getPage(n),vp=pg.getViewport({scale:2});pages.push(pg);const tc=await pg.getTextContent();
+  for(const it of tc.items){const str=(it.str||'').trim();if(!str)continue;const [x,y]=vp.convertToViewportPoint(it.transform[4],it.transform[5]);const h=Math.abs(it.transform[3])*2||20,w=(it.width||str.length*5)*2;
+   // split an item into words so cells and labels separate
+   const parts=str.split(/\s{2,}/);let px=x;for(const part of parts){const pw=w*part.length/Math.max(1,str.length);words.push({t:part,x0:px,x1:px+pw,y0:off+y-h,y1:off+y});px+=pw+8}}
+  off+=vp.height+40}
+ return{words,doc}}
+async function pdfCanvas(doc){const pg=await doc.getPage(1),vp=pg.getViewport({scale:2.5}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;return cv}
+async function ocrWords(src,say){await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+ const w=await Tesseract.createWorker('eng',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',logger:m=>{if(m.status==='recognizing text'&&say)say(Math.round(m.progress*100))}});
+ const {data}=await w.recognize(src);await w.terminate();
+ return (data.words||[]).filter(x=>x.confidence>35&&/[\w:]/.test(x.text)).map(x=>({t:x.text,x0:x.bbox.x0,x1:x.bbox.x1,y0:x.bbox.y0,y1:x.bbox.y1}))}
+function readSay(p){const b=$('.sheet .wzbar i');if(b){b.classList.remove('busy');b.style.width=Math.max(8,p)+'%'}const t=$('.sheet .muted');if(t)t.textContent='Reading the text… '+p+'%'}
+async function handleUpload(file){const n=file.name.toLowerCase();sheet('<h2>Reading your timetable…</h2><p class="muted">Photos can take up to a minute. Nothing leaves your device.</p><div class="wzbar" style="margin-top:14px"><i class="busy" style="width:35%"></i></div>');
  try{let rows=[];
   if(/\.(csv|txt|tsv)$/.test(n)){const tx=await file.text();rows=parseTT(tx);if(!rows.length)rows=await askClaude(tx)}
   else if(/\.(xlsx|xls)$/.test(n)){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await file.arrayBuffer());const csv=wb.SheetNames.map(x=>XLSX.utils.sheet_to_csv(wb.Sheets[x])).join('\n');rows=parseTT(csv);if(!rows.length)rows=await askClaude(csv)}
-  else if(/\.pdf$/.test(n)){const r=await pdfToImage(file);rows=await askClaude(null,r.blob)}
-  else if(/^image\//.test(file.type)){rows=await askClaude(null,file)}
+  else if(/\.pdf$/.test(n)){const {words,doc}=await pdfWords(file);if(words.length>8)rows=wordsToRows(words);
+   if(!rows.length){try{const r=await pdfToImage(file);rows=await askClaude(null,r.blob)}catch(e){rows=wordsToRows(await ocrWords(await pdfCanvas(doc),readSay))}}}
+  else if(/^image\//.test(file.type)){try{rows=await askClaude(null,file)}catch(e){rows=wordsToRows(await ocrWords(file,readSay))}}
   else throw{code:'type'};
   if(!rows.length)return sheet('<h2>No classes found</h2><p class="muted">The file didn\'t look like a timetable. Try a clearer photo, or type your classes in.</p><div class="row" style="margin-top:12px"><button class="pri" data-act="add-lecture">Type them in</button><button class="ghost" data-act="close">Close</button></div>');
   sheet(reviewImport(rows))}
  catch(e){const code=e&&e.code;sheet(`<h2>${code==='no_ai'?'Photos and PDFs can\'t be read here':code==='type'?'That file type isn\'t supported':'Couldn\'t read that file'}</h2><p class="muted">${code==='no_ai'?'Upload a CSV or Excel file instead, or type your classes in.':code==='type'?'Use a photo, PDF, Excel or CSV file.':'Try another file, or type your classes in.'}</p><div class="row" style="margin-top:12px"><button class="pri" data-act="add-lecture">Type them in</button><button class="ghost" data-act="close">Close</button></div>`)}}
-function reviewImport(rows){pending=rows;return `<h2>Check before adding</h2><p class="muted">${rows.length} classes found. Untick any that are wrong; you can edit the rest afterwards.</p><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr>${['Course','Day','Time','Venue'].map(h=>`<th style="text-align:left;padding:6px;border-bottom:1px solid var(--line)">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td style="padding:6px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-pi="${i}" checked>${esc(r.name)}</label></td><td>${DAYS[r.day]}</td><td>${r.start}–${r.end}</td><td>${esc(r.venue)}</td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:14px"><button class="pri" data-act="import-ok">Add all</button><button class="ghost" data-act="close">Cancel</button></div>`}
+function reviewImport(rows){pending=rows;const td='padding:4px 4px;vertical-align:middle';return `<h2>Check before adding</h2><p class="muted">${rows.length} ${rows.length===1?'class':'classes'} found. Fix anything that was read wrong, untick what you don't want, then add.</p><div class="scroll"><table class="rv" style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr>${['','Course','Day','Starts','Ends','Venue'].map(h=>`<th style="text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);font-weight:600">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr data-row="${i}"><td style="${td}"><input type="checkbox" class="sq" data-pi="${i}" checked aria-label="Keep"></td><td style="${td}"><input data-f="name" value="${esc(r.name)}" style="min-width:150px"></td><td style="${td}"><select data-f="day">${DAYS.map((d,k)=>`<option value="${k}"${k===r.day?' selected':''}>${d}</option>`).join('')}</select></td><td style="${td}"><input type="time" data-f="start" value="${r.start}"></td><td style="${td}"><input type="time" data-f="end" value="${r.end}"></td><td style="${td}"><input data-f="venue" value="${esc(r.venue)}" style="min-width:80px"></td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:14px"><button class="pri" data-act="import-ok">Add these classes</button><button class="ghost" data-act="close">Cancel</button></div>`}
 
 /* ---------- sample ---------- */
-function loadSample(){S=blank();S.sample=true;S.onboarded=true;Object.assign(S.profile,{email:'demo',name:'Amina (demo)',country:'Ghana',uni:'University of Ghana',programme:'Computer Science',semester:'Year 2 · Semester 1',religion:'muslim'});
+function loadSample(){S=blank();S.sample=true;S.onboarded=true;Object.assign(S.profile,{email:'demo',name:'Nuur (demo)',country:'Ghana',uni:'University of Ghana',programme:'Economics',level:'200',sem:'First semester',semester:'Level 200 · First semester',religion:'muslim'});
  const ex=n=>ymd(addD(new Date(),n));
- const cs=[['Mathematics','MATH 201',30,5,2,ex(18)],['Programming','CSC 205',25,4,3,ex(24)],['Computer Networks','CSC 221',20,3,3,ex(12)],['Database Systems','CSC 231',15,3,4,ex(30)],['Communication Skills','UGRC 210',10,1,4,'']];
+ const cs=[['Microeconomics','ECON 201',25,4,3,ex(18)],['Statistics','STAT 211',22,5,2,ex(12)],['Cell Biology','BIOL 203',20,3,3,ex(24)],['African Literature','ENGL 205',18,2,4,ex(30)],['Intro to Programming','CSC 105',15,3,3,'']];
  cs.forEach((c,i)=>S.courses.push({id:'c'+i,name:c[0],code:c[1],credits:3,weight:c[2],difficulty:c[3],confidence:c[4],exam:c[5],color:COLORS[i]}));
- [['c0',0,'08:00','10:00','JQB 23'],['c0',3,'10:00','12:00','JQB 23'],['c1',1,'08:00','10:00','CS Lab 1'],['c1',3,'14:00','16:00','CS Lab 1','Lab'],['c2',2,'10:00','12:00','N Block 4'],['c3',4,'08:00','10:00','LT 3'],['c4',1,'15:00','16:30','Great Hall']].forEach(l=>S.lectures.push({id:uid(),courseId:l[0],day:l[1],start:l[2],end:l[3],venue:l[4],type:l[5]||'Lecture'}));
+ [['c0',0,'08:00','10:00','JQB 23'],['c0',3,'10:00','12:00','JQB 23'],['c1',1,'08:00','10:00','N Block 4'],['c1',3,'14:00','16:00','N Block 4','Tutorial'],['c2',2,'10:00','12:00','Bio Lab 2','Lab'],['c3',4,'08:00','10:00','Great Hall'],['c4',1,'15:00','16:30','CS Lab 1','Lab']].forEach(l=>S.lectures.push({id:uid(),courseId:l[0],day:l[1],start:l[2],end:l[3],venue:l[4],type:l[5]||'Lecture'}));
  S.routines.push({id:uid(),label:'Gym',start:'17:30',end:'18:30',days:[0,2,4]});
- [['Problem set 4',`c0`,4,5,3,'Assignment','Ten questions on eigenvalues and diagonalisation. Show full working; submit as one PDF on the course page.'],['Linked lists lab report','c1',6,3,2,'Practical','Write up the singly and doubly linked list lab: code listing, test cases and a short note on time complexity.'],['Read chapter 5: routing','c2',2,2,2,'Reading','Distance-vector vs link-state routing, pages 210-248. Make notes on Dijkstra for the quiz.'],['ER diagram for group project','c3',8,4,2,'Group project','Library system: entities, relationships and cardinalities. Agree on the draft with the group by Thursday.'],['Presentation slides','c4',9,1.5,1,'Assignment','Five-minute talk on active listening. 6-8 slides, no more than 20 words per slide.']].forEach(t=>S.tasks.push({id:uid(),title:t[0],courseId:t[1],due:ex(t[2]),est:t[3],priority:t[4],cat:t[5],desc:t[6],status:'todo',spent:0,subtasks:[],created:today()}));
- S.tasks[0].subtasks=[{t:'Questions 1–5',done:true},{t:'Questions 6–10',done:false},{t:'Check answers with study group',done:false}];S.tasks[0].status='doing';S.tasks[0].spent=1.5;
+ [['Elasticity problem set','c0',4,5,3,'Assignment','Eight questions on price elasticity and consumer surplus. Show full working; submit one PDF on the course page.'],['Regression lab report','c1',6,3,2,'Practical','Run a simple linear regression on the class dataset in Excel. Report the slope, R² and a short interpretation.'],['Read chapter 5: mitosis','c2',2,2,2,'Reading','The cell cycle and mitosis, pages 210-248. Make notes on the checkpoints for the quiz.'],['Essay outline: Things Fall Apart','c3',8,4,2,'Essay','1,500-word essay on tradition and change. Agree the thesis with your tutor by Thursday.'],['Loops and lists exercises','c4',9,1.5,1,'Practical','Ten short Python exercises on loops and lists. Submit the notebook on the course page.']].forEach(t=>S.tasks.push({id:uid(),title:t[0],courseId:t[1],due:ex(t[2]),est:t[3],priority:t[4],cat:t[5],desc:t[6],status:'todo',spent:0,subtasks:[],created:today()}));
+ S.tasks[0].subtasks=[{t:'Questions 1–4',done:true},{t:'Questions 5–8',done:false},{t:'Check answers with study group',done:false}];S.tasks[0].status='doing';S.tasks[0].spent=1.5;
 
  const wh=S.profile.weeklyHours;S.profile.weeklyHours=Math.round(wh*Math.min(.8,di(new Date())/7));freeSlots.all=1;if(S.profile.weeklyHours>0)generate(0,{all:1});freeSlots.all=0;const tdy=today(),nm=nowMin();S.sessions.forEach((x,i)=>{if(x.date<tdy||(x.date===tdy&&tm(x.end)<nm)){x.status=i%5===3?'missed':'done';if(x.status==='done')S.focus.push({id:uid(),sessionId:x.id,date:x.date,start:x.start,courseId:x.courseId,taskId:x.taskId,mode:'logged',planned:tm(x.end)-tm(x.start),actual:tm(x.end)-tm(x.start)-(i%3)*5,completed:true})}});S.profile.weeklyHours=wh;S.profile.studyDays[6]=1;generate(0);save()}
 
@@ -977,7 +1044,7 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
  case'f-reset':F.running=false;F.startedAt=null;F.focused=0;F.cycles=0;F.phase='focus';F.left=F.f*60;clearInterval(tick);document.title='Dirasa';render();break;
  case'f-full':F.full=!F.full;try{if(F.full)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.fullscreenElement&&document.exitFullscreen()}catch(x){}render();break;
  case'import-lectures':sheet(`<h2>Paste <em>your timetable</em></h2><p class="muted">One line per class: course, day, start, end, venue (optional), type (optional). Copy straight from Excel, Google Sheets or a CSV file.</p><form id="importForm" class="f"><textarea name="txt" rows="7" placeholder="Mathematics, Mon, 08:00, 10:00, JQB 23&#10;Programming, Tue, 8am, 10am, CS Lab 1, Lab"></textarea><div class="row"><button class="pri" type="submit">Read it</button><button type="button" class="ghost" data-act="close">Cancel</button></div></form>`);break;
- case'import-ok':{const keep=[...document.querySelectorAll('[data-pi]')].filter(x=>x.checked).map(x=>+x.dataset.pi);pending=pending.filter((_,i)=>!document.querySelector('[data-pi]')||keep.includes(i));pending.forEach(r=>{let c=S.courses.find(x=>x.name.toLowerCase()===r.name.toLowerCase());if(!c){c={id:uid(),name:r.name,code:'',credits:3,weight:0,difficulty:3,confidence:3,exam:'',color:COLORS[S.courses.length%COLORS.length]};S.courses.push(c)}S.lectures.push({id:uid(),courseId:c.id,day:r.day,start:r.start,end:r.end,venue:r.venue,type:r.type})});rebalance();pending=[];closeSheet();R();toast('Timetable added');break}
+ case'import-ok':{document.querySelectorAll('tr[data-row]').forEach(tr=>{const r=pending[+tr.dataset.row];if(!r)return;tr.querySelectorAll('[data-f]').forEach(inp=>{const f=inp.dataset.f;r[f]=f==='day'?+inp.value:inp.value.trim()})});pending.forEach(r=>{if(!r.name||!r.start||!r.end||tm(r.end)<=tm(r.start))r.bad=1});const keep=[...document.querySelectorAll('[data-pi]')].filter(x=>x.checked&&!pending[+x.dataset.pi].bad).map(x=>+x.dataset.pi);pending=pending.filter((_,i)=>!document.querySelector('[data-pi]')||keep.includes(i));pending.forEach(r=>{let c=S.courses.find(x=>x.name.toLowerCase()===r.name.toLowerCase());if(!c){c={id:uid(),name:r.name,code:'',credits:3,weight:0,difficulty:3,confidence:3,exam:'',color:COLORS[S.courses.length%COLORS.length]};S.courses.push(c)}S.lectures.push({id:uid(),courseId:c.id,day:r.day,start:r.start,end:r.end,venue:r.venue,type:r.type})});rebalance();pending=[];closeSheet();R();toast('Timetable added');break}
  case'backup':{const txt=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Backup copied. Paste it somewhere safe.')).catch(()=>sheet(`<h2>Your <em>backup</em></h2><p class="muted">Select all and copy.</p><textarea rows="8" readonly style="font-size:12px">${esc(txt)}</textarea><div class="row" style="margin-top:10px"><button class="ghost" data-act="close">Close</button></div>`));break}
  case'import':sheet(`<h2>Restore <em>a backup</em></h2><p class="muted">This replaces everything currently in your planner.</p><form id="restoreForm" class="f"><textarea name="txt" rows="7"></textarea><div class="row"><button class="pri" type="submit">Restore</button><button type="button" class="ghost" data-act="close">Cancel</button></div></form>`);break;
  case'clear-sample':case'reset':sheet(`<h2>${k==='reset'?'Erase <em>everything?</em>':'Start <em>fresh?</em>'}</h2><p class="muted">Your courses, lectures, tasks, sessions and focus history will be removed. This can't be undone.</p><div class="row"><button class="pri" data-act="really-reset" style="background:var(--warn);border-color:var(--warn)">Yes, erase it</button><button class="ghost" data-act="close">Keep it</button></div>`);break;

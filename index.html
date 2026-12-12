@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Planner</title>
+<meta name="claude:search" content="A study planner for university students that builds a weekly study timetable around lectures, prayer times and personal routines. Students add courses with weights, difficulty and exam dates, track assignments, run Pomodoro focus sessions and see study analytics. Paper-notebook look with serif headings and soft green accents; similar to a student planner, timetable generator or academic agenda.">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--paper:#fff;--line:#e6e8ec;--soft:#f5f6f8;--ink:#14161b;--mute:#6b7280;--acc:#8a5a70;--acc2:#c99aae;--accbg:#f5ecf0;--warn:#b5543a;--grid:#eeebeb;--serif:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--book:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+:root{--bg:#ffffff;--paper:#ffffff;--line:#e6e8ec;--soft:#f5f6f8;--acc:#d9480f;--acc2:#f08c5a;--accbg:#fff1e8;--grid:#eef0f3}
+:root[data-bg=black]{color-scheme:dark;--bg:#0e0e0e;--paper:#181818;--line:#2c2c2c;--soft:#222;--ink:#f2f2f0;--mute:#a3a3a0;--acc:#ffffff;--acc2:#bdbdbd;--accbg:#2a2a2a;--warn:#ff8f73;--grid:#1d1d1d}
+:root[data-bg=blue]{--bg:#f3f6fb;--paper:#fff;--line:#dce4f0;--soft:#ebf0f8;--ink:#1c2533;--mute:#5d6b80;--acc:#2456c4;--acc2:#7d9be0;--accbg:#e4ecfb;--grid:#e6ecf5}
+:root[data-bg=green]{--bg:#f3f7f3;--paper:#fff;--line:#dce6dc;--soft:#eaf1ea;--ink:#1f2a22;--mute:#5d6b60;--acc:#2d6a4f;--acc2:#52b788;--accbg:#e2efe6;--grid:#e5ece5}
+:root[data-bg=purple]{--bg:#f6f3fb;--paper:#fff;--line:#e5ddf1;--soft:#efe9f8;--ink:#261f33;--mute:#6c627d;--acc:#6b4fa3;--acc2:#a993d4;--accbg:#ede6f8;--grid:#ece6f5}
+:root[data-bg=beige]{--bg:#faf6ee;--paper:#fffdf8;--line:#e9e1d0;--soft:#f4eee1;--ink:#2b261d;--mute:#73695a;--acc:#8a6a3a;--acc2:#c9a86a;--accbg:#f3ead8;--grid:#efe8d9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:650;line-height:1.15;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(26px,3.2vw,32px)}h2{font-size:21px}h3{font-size:17px}
+h1 em,h2 em{font-style:normal;color:inherit}
+.cap{font-family:var(--sans);color:var(--mute);font-size:13px;font-weight:500}
+.lbl{font-family:var(--sans);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-family:var(--sans);font-size:16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+button{cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--paper);padding:9px 16px;min-height:40px;font-family:var(--sans);font-size:14px;font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.grn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.ghost{background:none;border-color:transparent;box-shadow:none}
+button.sm{min-height:34px;padding:4px 12px;font-size:13px}
+a{color:var(--acc)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:16px}
+.muted{color:var(--mute)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--sans);font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:2px 9px;background:var(--paper);color:var(--ink);text-decoration:none}
+.dot{display:none}
+.sw{width:28px;height:28px;border-radius:6px;display:inline-block}
+.sq{width:16px;height:16px;border-radius:4px;border:2px solid var(--c,var(--mute));display:inline-block;flex:none}
+.scroll{overflow-x:auto}
+.paperbg{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;background-position:-1px -1px}
+a.plain{color:inherit;text-decoration:none}
+.spiral{height:28px;margin:-15px 12px 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='28'%3E%3Ccircle cx='11' cy='21' r='2.8' fill='%23c9c4c4'/%3E%3Crect x='7.5' y='1.5' width='7' height='21' rx='3.5' fill='none' stroke='%23555' stroke-width='1.8'/%3E%3C/svg%3E") 0 0/22px 28px repeat-x;position:relative}
+.nb{display:flex;gap:22px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mute);margin-bottom:10px}
+.nb u{text-decoration:none;border-bottom:1px solid var(--mute);padding:0 6px;color:var(--ink)}
+.nb .wd span{padding:0 5px;position:relative}.nb .wd span.on{color:var(--ink)}
+.nb .wd span.on::after{content:"";position:absolute;inset:-3px -2px;border:1.5px solid var(--acc);border-radius:50% 45% 52% 48%;transform:rotate(-8deg)}
+.hb{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.hb i{width:15px;height:15px;border:1.5px solid var(--ink);border-radius:4px}.hb i.f{background:var(--ink)}.hb i.h{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}.hb i.x{border-style:dashed;border-color:var(--mute);background:repeating-linear-gradient(135deg,var(--mute) 0 2px,transparent 2px 4px)}
+.wkrow{padding:10px 0;border-top:1px solid var(--line)}.wkrow:first-of-type{border-top:0}.wkrow .row{justify-content:space-between;font-size:14px}
+.next{background:#141414;color:#f5f2f0;border-radius:14px;padding:24px;position:relative;overflow:hidden;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:26px 26px}
+.next .lbl{color:#a9a3a0}.next h2{margin:10px 0 4px;color:#fff}.next p{margin:0 0 16px;color:#cfc9c6;font-size:14px}.next button{background:#fff;color:#141414;border-color:#fff}
+.f label.pill{display:inline-flex;gap:6px;color:var(--ink);font-size:13px;padding:6px 10px}
+.opt{display:flex!important;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink)!important;font-size:14px!important}.opt input{width:18px;margin-top:2px;accent-color:var(--acc)}
+.info{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:14.5px}.info h3{margin-top:4px}.info li{margin:3px 0}
+.subs{display:grid;gap:4px;font-size:14px}.subs label{display:flex;gap:8px;align-items:center}
+.av{width:32px;height:32px;border-radius:50%;overflow:hidden;display:inline-grid;place-items:center;background:var(--accbg);color:var(--acc);font-weight:700;font-size:12px;flex:none;border:1px solid var(--line)}.av img{width:100%;height:100%;object-fit:cover}.av.lg{width:76px;height:76px;font-size:24px}.av.md{width:46px;height:46px;font-size:15px}
+.me{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0 4px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}.me:hover{background:var(--soft)}.me small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.btnf{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;padding:6px 14px;min-height:36px;background:var(--paper);font-size:13px;font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.06);position:relative;color:var(--ink)!important}.btnf:focus-within{outline:2px solid var(--acc2)}
+.cb{position:relative}.cb input{padding-right:40px}.cbt{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:0;padding:0;border:0;box-shadow:none;background:none;color:var(--mute);font-size:14px}
+.cbl{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:260px;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.12);z-index:40;padding:4px}
+.cbo{display:block;width:100%;text-align:left;border:0;box-shadow:none;border-radius:7px;min-height:38px;padding:8px 10px;font-size:14px;font-weight:500;background:none;color:var(--ink)}.cbo:hover,.cbo.on{background:var(--soft)}.cbe,.cbh{margin:0;padding:8px 10px;font-size:12.5px;color:var(--mute)}
+.themebtn{display:inline-flex;align-items:center;gap:8px;font-size:13px;min-height:36px;padding:5px 12px}.sw2{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:inline-block;flex:none}
+.themefix{position:fixed;top:14px;right:18px;z-index:30}
+.tmenu{position:fixed;z-index:45;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.14);padding:6px;min-width:170px}.tmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;box-shadow:none;background:none;justify-content:flex-start;min-height:38px;font-size:14px}.tmenu button:hover,.tmenu button.on{background:var(--soft)}
+@media(max-width:860px){.themefix{display:none}}
+@keyframes busy{0%{margin-left:-35%}100%{margin-left:100%}}.wzbar .busy{animation:busy 1.2s linear infinite}
+.pnav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 0 18px;border-bottom:1px solid var(--line);margin:-40px 0 10px}.pnav{padding-right:120px}.pnav .pl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pnav .pl button.ghost{font-size:14px;padding:7px 10px;min-height:36px}.pnav .pl button.on,.pnav .pl button.ghost:hover{background:var(--soft)}.pnav .brand{font-size:17px}
+.pin{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important;padding:7px 14px!important}
+.demob{margin-right:110px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;margin:-40px 0 22px;font-size:14px}.demob button{min-height:34px;font-size:13px;color:var(--ink)}
+.pub .mtop .row>a{display:none}
+.pub main{margin:0 auto;max-width:1120px}
+@media(max-width:860px){.demob{margin-right:0}.pnav>.brand{display:none}}
+@media(max-width:860px){.pnav{padding-right:0}.pnav,.demob{margin-top:-6px}.pnav .pl button{padding:6px 7px!important;font-size:13px!important}}
+.amenu{display:grid;gap:8px}.amenu button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;padding:0 16px;background:var(--soft);border-color:var(--line);box-shadow:none;font-size:15px}.amenu button:hover{border-color:var(--ink)}.amenu span{font-size:20px;font-weight:400;color:var(--mute)}
+.bgpick{display:flex;gap:7px;flex-wrap:wrap}.bgpick button{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);box-shadow:none}
+.bgpick button.on{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.brand{font-size:18px;font-weight:700;padding:0 10px 4px;display:flex;align-items:center;gap:10px}
+
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 12px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.nav .grp{font-size:13px;color:var(--mute);padding:14px 12px 4px}
+.nav a svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none}
+.nav a.on{background:var(--ink);color:var(--bg);border:1px solid var(--ink)}
+.nav a:not(.on){border:1px solid transparent}
+.side .foot{margin-top:auto;display:grid;gap:8px;padding:0 4px}
+main{padding:64px clamp(16px,3.5vw,44px) 110px;max-width:1240px;width:100%}
+.top{display:flex;justify-content:space-between;gap:16px;align-items:end;flex-wrap:wrap;margin-bottom:22px}
+.bnav{display:none}
+@media(max-width:860px){
+ .app{grid-template-columns:1fr}.side{display:none}
+ .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--paper);border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+ .bnav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 9px;font-size:12px;font-family:var(--sans);color:var(--mute);text-decoration:none;min-height:54px}
+ .bnav a svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6}
+ .bnav a.on{color:var(--acc);font-weight:600}
+ main{padding-top:18px}
+}
+.mtop{display:none}
+@media(max-width:860px){.mtop{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:15}.mtop .brand{font-size:23px;padding:0}}
+</style>
+<style>
+.sheet{position:fixed;inset:0;background:rgba(20,20,30,.38);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.sheet.open{display:flex}
+.sheet .dlg{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:16px;max-width:580px;width:100%;max-height:min(88vh,860px);overflow:auto;padding:26px 26px 22px;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.dlg .x{position:sticky;top:0;float:right;margin:-12px -10px 0 8px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;font-size:22px;line-height:1;z-index:2}
+.dlg h2{font-size:21px;padding-right:30px}
+.dlg details{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}.dlg summary{cursor:pointer;font-weight:600;font-size:14px}
+@media(max-width:600px){.sheet{align-items:flex-end;padding:0}.sheet .dlg{max-width:none;border-radius:18px 18px 0 0;max-height:92vh;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}.f .two,.f .three{grid-template-columns:1fr}}
+.f{display:grid;gap:12px}
+.f label{display:grid;gap:5px;font-size:13px;color:var(--mute)}
+.f .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.f .two,.f .three{grid-template-columns:minmax(0,1fr)}}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:18px;padding:3px;background:var(--paper);flex-wrap:wrap;gap:2px}
+.seg button{border:0;min-height:34px;padding:5px 13px;background:none}
+.seg button.on{background:var(--ink);color:var(--bg)}
+input[type=range]{padding:0;border:0;accent-color:var(--acc)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.it{display:grid;grid-template-columns:54px 20px minmax(0,1fr);gap:12px;align-items:center;padding:12px 22px;border-top:1px solid var(--line)}
+.it .ic{width:18px;height:18px;stroke:var(--c,var(--mute));fill:none;stroke-width:1.7}
+.it[role=button]{cursor:pointer}.it[role=button]:hover{background:var(--soft)}
+.it .t{font-family:var(--sans);font-size:13px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--mute)}.it .t small,.it .b small{display:block;font-family:var(--sans);font-size:12px;color:var(--mute);margin-top:3px}
+.it .b b{font-weight:500}.it .b{font-size:15px;line-height:1.3}
+.it.prayer .b b,.it.meal .b b,.it.routine .b b{font-weight:400;color:var(--mute)}
+.it.prayer,.it.meal,.it.routine{padding-block:7px}
+.it.past{opacity:.55}.it.done .b b{text-decoration:line-through}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-block:1px solid var(--line);margin-bottom:22px}
+.kpis div{padding:16px 18px 16px 0;border-left:1px solid var(--line);padding-left:18px}.kpis div:first-child{border:0;padding-left:0}
+.kpis i{display:block;font-style:normal;font-size:13px;color:var(--mute);font-weight:500}
+.kpis b{display:block;font-size:26px;font-weight:650;line-height:1.2;margin:4px 0 0}
+.kpis span{font-size:13px;color:var(--mute)}
+@media(max-width:860px){.akp{grid-template-columns:1fr 1fr!important}.akp>div:nth-child(3){border-left:0!important}.akp>div:nth-child(n+3){border-top:1px solid var(--line)}}
+.lst>div{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.lst>div:first-of-type{border-top:0}
+</style>
+<div class="mtop"><a href="#home" class="brand plain">Study Planner</a><div class="row" style="gap:6px"><a href="#analytics" class="pill">Stats</a><a href="#profile" id="mphoto" aria-label="Profile" style="text-decoration:none"></a><button class="sm themebtn" data-act="themes" data-themebtn aria-haspopup="true">Theme</button></div></div>
+<button class="themebtn themefix" data-act="themes" data-themebtn aria-haspopup="true">Theme</button><div class="tmenu" id="tmenu" hidden></div>
+<div class="app">
+ <aside class="side">
+  <div class="brand">Study Planner</div>
+  <a href="#profile" class="me" id="me"></a>
+  <nav class="nav" id="nav"></nav>
+  <div class="foot">
+   <button class="pri" data-act="quick-task">Add a task</button>
+   <button data-act="go-focus">Start focusing</button>
+
+   <a href="#about" class="cap" style="font-size:14px;margin-top:6px">About this planner</a>
+  </div>
+ </aside>
+ <main id="view"><p class="cap">Opening your planner…</p></main>
+</div>
+<nav class="bnav" id="bnav"></nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="dlg"><button class="x" data-act="close" aria-label="Close">×</button><div id="sheetBox"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const tm=s=>{if(!s)return 0;const[a,b]=s.split(':').map(Number);return a*60+(b||0)};
+const ft=m=>{m=Math.round(m);return pad(Math.floor(m/60)%24)+':'+pad(m%60)};
+const ft12=m=>{m=Math.round(m);let h=Math.floor(m/60)%24,mm=m%60;const ap=h>=12?'pm':'am';h=h%12||12;return h+(mm?':'+pad(mm):'')+ap};
+const di=d=>(d.getDay()+6)%7;
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAYL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const today=()=>ymd(new Date());
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const monday=(off=0)=>{const d=new Date();d.setHours(0,0,0,0);return addD(d,-di(d)+7*off)};
+const daysBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const hrs=m=>{const h=m/60;return (Math.round(h*10)/10).toString().replace(/\.0$/,'')+'h'};
+const COLORS=['#2d6a4f','#3d5a80','#b5654a','#a07c2c','#6d4c7d','#2a7f86','#7a8b3a','#9c4f6b'];
+const DIFF=['','Easy','Fair','Medium','Hard','Very hard'];
+const CATS=['Homework','Assignment','Reading','Revision','Practical','Group project','Exam prep','Personal'];
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+
+const UNI={
+"Ghana":["University of Ghana","Kwame Nkrumah University of Science and Technology (KNUST)","University of Cape Coast","University of Education, Winneba","University for Development Studies","University of Mines and Technology","University of Health and Allied Sciences","University of Energy and Natural Resources","University of Professional Studies, Accra (UPSA)","Ghana Institute of Management and Public Administration (GIMPA)","Ghana Communication Technology University","Ashesi University","Academic City University College","Central University","Valley View University","Methodist University Ghana","Pentecost University","Lancaster University Ghana","Regent University College of Science and Technology","Wisconsin International University College","Accra Technical University","Kumasi Technical University","Takoradi Technical University","Ho Technical University","C. K. Tedam University of Technology and Applied Sciences","Simon Diedong Dombo University of Business and Integrated Development Studies","Akenten Appiah-Menka University of Skills Training and Entrepreneurial Development","University of Environment and Sustainable Development"],
+"Nigeria":["University of Lagos","University of Ibadan","Obafemi Awolowo University","Ahmadu Bello University","University of Nigeria, Nsukka","University of Benin","University of Ilorin","University of Port Harcourt","Bayero University Kano","Nnamdi Azikiwe University","Lagos State University","Federal University of Technology, Akure","Federal University of Technology, Minna","Covenant University","Babcock University","Pan-Atlantic University","American University of Nigeria","Landmark University"],
+"Kenya":["University of Nairobi","Kenyatta University","Moi University","Jomo Kenyatta University of Agriculture and Technology","Strathmore University","Egerton University","Maseno University","Technical University of Kenya","United States International University – Africa","Mount Kenya University"],
+"South Africa":["University of Cape Town","University of the Witwatersrand","Stellenbosch University","University of Pretoria","University of Johannesburg","University of KwaZulu-Natal","Rhodes University","University of the Western Cape","North-West University","University of South Africa (UNISA)","Nelson Mandela University","Cape Peninsula University of Technology","Tshwane University of Technology"],
+"Uganda":["Makerere University","Kyambogo University","Mbarara University of Science and Technology","Uganda Christian University","Gulu University","Kampala International University","Uganda Martyrs University","Busitema University"],
+"Tanzania":["University of Dar es Salaam","Sokoine University of Agriculture","University of Dodoma","Muhimbili University of Health and Allied Sciences","Nelson Mandela African Institution of Science and Technology","Ardhi University","Mzumbe University","Open University of Tanzania"],
+"Rwanda":["University of Rwanda","Carnegie Mellon University Africa","African Leadership University","University of Kigali","Adventist University of Central Africa"],
+"Ethiopia":["Addis Ababa University","Jimma University","Bahir Dar University","Mekelle University","University of Gondar","Hawassa University","Haramaya University","Adama Science and Technology University"],
+"Egypt":["Cairo University","Ain Shams University","Alexandria University","The American University in Cairo","Al-Azhar University","Mansoura University","Assiut University","Helwan University","Zagazig University","German University in Cairo"],
+"Cameroon":["University of Yaoundé I","University of Buea","University of Douala","University of Dschang","University of Bamenda","University of Ngaoundéré","University of Maroua"],
+"Côte d'Ivoire":["Université Félix Houphouët-Boigny","Université Alassane Ouattara","Institut National Polytechnique Félix Houphouët-Boigny"],
+"Senegal":["Cheikh Anta Diop University","Gaston Berger University"],
+"Togo":["University of Lomé","University of Kara"],
+"Sierra Leone":["Fourah Bay College, University of Sierra Leone","Njala University"],
+"Liberia":["University of Liberia","Cuttington University"],
+"Zambia":["University of Zambia","Copperbelt University"],
+"Zimbabwe":["University of Zimbabwe","National University of Science and Technology, Zimbabwe","Midlands State University"],
+"India":["Indian Institute of Technology Bombay","Indian Institute of Technology Delhi","Indian Institute of Technology Madras","Indian Institute of Technology Kanpur","Indian Institute of Technology Kharagpur","Indian Institute of Science","University of Delhi","Jawaharlal Nehru University","Anna University","Banaras Hindu University","Jadavpur University","University of Mumbai","Manipal Academy of Higher Education","Vellore Institute of Technology","Amity University","BITS Pilani"],
+"Pakistan":["National University of Sciences and Technology (NUST)","Lahore University of Management Sciences (LUMS)","Quaid-i-Azam University","University of the Punjab","COMSATS University Islamabad","FAST National University of Computer and Emerging Sciences","University of Karachi","Aga Khan University","University of Engineering and Technology, Lahore","Institute of Business Administration, Karachi"],
+"Bangladesh":["University of Dhaka","Bangladesh University of Engineering and Technology","North South University","BRAC University","Jahangirnagar University","University of Chittagong","University of Rajshahi","Independent University, Bangladesh"],
+"Malaysia":["University of Malaya","Universiti Kebangsaan Malaysia","Universiti Putra Malaysia","Universiti Sains Malaysia","Universiti Teknologi Malaysia","International Islamic University Malaysia","Taylor's University","Sunway University","Monash University Malaysia","Asia Pacific University of Technology & Innovation","UCSI University","Multimedia University"],
+"Indonesia":["Universitas Indonesia","Institut Teknologi Bandung","Universitas Gadjah Mada","IPB University","Institut Teknologi Sepuluh Nopember","Universitas Airlangga","Universitas Padjadjaran","Universitas Brawijaya","Universitas Diponegoro","Binus University"],
+"Philippines":["University of the Philippines Diliman","Ateneo de Manila University","De La Salle University","University of Santo Tomas","Mapúa University","Far Eastern University","University of San Carlos","Polytechnic University of the Philippines"],
+"Turkey":["Middle East Technical University","Boğaziçi University","Istanbul Technical University","Koç University","Sabancı University","Bilkent University","Hacettepe University","Ankara University","Istanbul University","Ege University"],
+"Saudi Arabia":["King Abdulaziz University","King Saud University","King Fahd University of Petroleum and Minerals","King Abdullah University of Science and Technology","Imam Abdulrahman Bin Faisal University","Umm Al-Qura University","Princess Nourah bint Abdulrahman University","Alfaisal University","Islamic University of Madinah"],
+"United Arab Emirates":["Khalifa University","United Arab Emirates University","American University of Sharjah","University of Sharjah","New York University Abu Dhabi","Zayed University","American University in Dubai","Abu Dhabi University","Heriot-Watt University Dubai","University of Dubai"],
+"United Kingdom":["University of Oxford","University of Cambridge","Imperial College London","University College London","King's College London","London School of Economics and Political Science","University of Edinburgh","University of Manchester","University of Bristol","University of Warwick","University of Glasgow","University of Birmingham","University of Leeds","University of Sheffield","University of Nottingham","University of Southampton","Durham University","Lancaster University","Queen Mary University of London","Coventry University"],
+"United States":["Harvard University","Massachusetts Institute of Technology","Stanford University","University of California, Berkeley","University of California, Los Angeles","Princeton University","Yale University","Columbia University","University of Chicago","University of Michigan","New York University","Georgia Institute of Technology","University of Texas at Austin","University of Washington","Carnegie Mellon University","Cornell University","University of Pennsylvania","Purdue University","Arizona State University","Howard University"],
+"Canada":["University of Toronto","University of British Columbia","McGill University","University of Waterloo","McMaster University","University of Alberta","University of Ottawa","Western University","Queen's University","University of Calgary","York University","Toronto Metropolitan University","Concordia University","Dalhousie University"],
+"Australia":["University of Melbourne","University of Sydney","Australian National University","UNSW Sydney","University of Queensland","Monash University","University of Western Australia","University of Adelaide","University of Technology Sydney","RMIT University","Macquarie University","Deakin University"],
+"Germany":["Technical University of Munich","Ludwig Maximilian University of Munich","Heidelberg University","Humboldt University of Berlin","Free University of Berlin","Technical University of Berlin","RWTH Aachen University","Karlsruhe Institute of Technology","University of Hamburg","University of Bonn","University of Freiburg","University of Göttingen"]};
+const CITIES={"Accra":[5.6037,-0.187],"Kumasi":[6.6885,-1.6244],"Tamale":[9.4008,-0.8393],"Cape Coast":[5.1053,-1.2466],"Takoradi":[4.8845,-1.7554],"Ho":[6.6008,0.4713],"Lagos":[6.5244,3.3792],"Abuja":[9.0765,7.3986],"Kano":[12.0022,8.592],"Ibadan":[7.3775,3.947],"Nairobi":[-1.2921,36.8219],"Kampala":[0.3476,32.5825],"Dar es Salaam":[-6.7924,39.2083],"Kigali":[-1.9441,30.0619],"Addis Ababa":[9.03,38.74],"Johannesburg":[-26.2041,28.0473],"Cape Town":[-33.9249,18.4241],"Cairo":[30.0444,31.2357],"Dakar":[14.7167,-17.4677],"Abidjan":[5.36,-4.0083],"Lomé":[6.1256,1.2254],"Freetown":[8.4657,-13.2317],"Monrovia":[6.3156,-10.8074],"Lusaka":[-15.3875,28.3228],"Harare":[-17.8252,31.0335],"Yaoundé":[3.848,11.5021],"Mecca":[21.3891,39.8579],"Medina":[24.5247,39.5692],"Riyadh":[24.7136,46.6753],"Jeddah":[21.4858,39.1925],"Dubai":[25.2048,55.2708],"Abu Dhabi":[24.4539,54.3773],"Istanbul":[41.0082,28.9784],"Karachi":[24.8607,67.0011],"Lahore":[31.5204,74.3587],"Islamabad":[33.6844,73.0479],"Dhaka":[23.8103,90.4125],"Delhi":[28.7041,77.1025],"Mumbai":[19.076,72.8777],"Kuala Lumpur":[3.139,101.6869],"Jakarta":[-6.2088,106.8456],"Manila":[14.5995,120.9842],"London":[51.5072,-0.1276],"Manchester":[53.4808,-2.2426],"Birmingham":[52.4862,-1.8904],"New York":[40.7128,-74.006],"Chicago":[41.8781,-87.6298],"Houston":[29.7604,-95.3698],"Toronto":[43.6532,-79.3832],"Montreal":[45.5019,-73.5674],"Sydney":[-33.8688,151.2093],"Melbourne":[-37.8136,144.9631],"Berlin":[52.52,13.405],"Munich":[48.1351,11.582]};
+const PROGS=["Computer Science","Information Technology","Software Engineering","Computer Engineering","Electrical and Electronic Engineering","Mechanical Engineering","Civil Engineering","Chemical Engineering","Mathematics","Statistics","Actuarial Science","Physics","Chemistry","Biochemistry","Biology","Medicine and Surgery","Nursing","Pharmacy","Medical Laboratory Science","Law","Economics","Accounting","Finance","Business Administration","Marketing","Human Resource Management","Political Science","Psychology","Sociology","Communication Studies","English","Architecture","Agriculture","Education"];
+const SEMS=["Year 1 · Semester 1","Year 1 · Semester 2","Year 2 · Semester 1","Year 2 · Semester 2","Year 3 · Semester 1","Year 3 · Semester 2","Year 4 · Semester 1","Year 4 · Semester 2","Level 100 · First semester","Level 100 · Second semester","Level 200 · First semester","Level 200 · Second semester","Level 300 · First semester","Level 300 · Second semester","Level 400 · First semester","Level 400 · Second semester","Masters · Semester 1","Masters · Semester 2"];
+
+function cbList(key,inp){if(key==='country')return Object.keys(UNI).sort();if(key==='city')return Object.keys(CITIES).sort();if(key==='prog')return PROGS;if(key==='sem')return SEMS;
+ if(key==='course')return S.courses.map(c=>c.name);if(key==='uni'){const f=inp.form,cv=f&&f.country?f.country.value:'';const k=Object.keys(UNI).find(c=>c.toLowerCase()===cv.trim().toLowerCase());return k?UNI[k]:[].concat(...Object.values(UNI)).sort()}return[]}
+const cb=(name,key,val,ph)=>`<div class="cb"><input name="${name}" data-cb="${key}" value="${esc(val||'')}" placeholder="${esc(ph||'Type or pick from the list')}" autocomplete="off" role="combobox" aria-expanded="false"><button type="button" class="cbt" data-act="cbopen" tabindex="-1" aria-label="Show options">▾</button><div class="cbl" role="listbox" hidden></div></div>`;
+let cbAct=-1;
+function cbShow(inp,all){const box=inp.parentNode.querySelector('.cbl'),q=all?'':inp.value.trim().toLowerCase();let L=cbList(inp.dataset.cb,inp);if(q)L=L.filter(x=>x.toLowerCase().includes(q));
+ if(inp.dataset.cb==='uni'&&!L.length&&!q)L=[];cbAct=-1;
+ box.innerHTML=L.length?L.slice(0,80).map(x=>`<button type="button" class="cbo" data-act="cbpick" tabindex="-1">${esc(x)}</button>`).join(''):`<p class="cbe">${q?'No match. Keep typing to use your own.':'Nothing to pick yet.'}</p>`;
+ if(inp.dataset.cb==='uni'){const f=inp.form,cv=f&&f.country?f.country.value.trim():'';const k=Object.keys(UNI).find(c=>c.toLowerCase()===cv.toLowerCase());box.insertAdjacentHTML('afterbegin',`<p class="cbh">${k?UNI[k].length+' universities in '+esc(k):'Choose your country first to narrow this list'}</p>`)}
+ box.hidden=false;inp.setAttribute('aria-expanded','true')}
+function cbHide(inp){const box=inp&&inp.parentNode.querySelector('.cbl');if(box){box.hidden=true;inp.setAttribute('aria-expanded','false')}}
+document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.cb)cbShow(e.target,true)});
+document.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.cb){const t=e.target;setTimeout(()=>{if(!t.parentNode.contains(document.activeElement))cbHide(t)},180)}});
+document.addEventListener('keydown',e=>{const t=e.target;if(!(t.dataset&&t.dataset.cb))return;const box=t.parentNode.querySelector('.cbl'),os=[...box.querySelectorAll('.cbo')];
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.hidden)cbShow(t,true);cbAct=Math.max(0,Math.min(os.length-1,cbAct+(e.key==='ArrowDown'?1:-1)));os.forEach((o,i)=>o.classList.toggle('on',i===cbAct));os[cbAct]&&os[cbAct].scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'&&!box.hidden&&os[cbAct]){e.preventDefault();cbSet(t,os[cbAct].textContent)}else if(e.key==='Escape'){cbHide(t)}});
+function cbSet(inp,v){inp.value=v;cbHide(inp);inp.dispatchEvent(new Event('input',{bubbles:true}));if(inp.dataset.cb==='country'){const u=inp.form&&inp.form.uni;if(u&&u.value&&!(UNI[v]||[]).includes(u.value))u.value=''}}
+/* ---------- state ---------- */
+const KEY2='isp2:';let CUR=null;try{CUR=localStorage.getItem('isp2-current')}catch(e){}
+const blank=()=>({v:2,updatedAt:0,onboarded:false,setupStep:0,
+ profile:{email:'',name:'',uni:'',semester:'',country:'',programme:'',wake:'06:30',sleep:'23:00',weeklyHours:20,sessionLen:60,breakLen:15,maxConsec:2,energy:'morning',studyDays:[1,1,1,1,1,1,0],meals:true,mode:'hybrid',
+  factors:{weight:25,difficulty:20,confidence:15,deadline:20,exam:20},religion:'none',
+  prayer:{city:'Accra',lat:5.6037,lng:-0.187,method:'MWL',asr:'standard',buffer:20},dailyMax:5},
+ courses:[],lectures:[],routines:[],tasks:[],sessions:[],focus:[]});
+let S=blank();
+function loadFor(email){S=blank();try{const raw=localStorage.getItem(KEY2+email);if(raw){const o=JSON.parse(raw);S=Object.assign(blank(),o);S.profile=Object.assign(blank().profile,o.profile)}}catch(e){}S.profile.email=email}
+if(CUR)loadFor(CUR);
+let db=null,dbDoc=null,saveT=null;
+let DEMO=false;
+function save(){if(DEMO||!S.profile.email)return;S.updatedAt=Date.now();try{localStorage.setItem(KEY2+S.profile.email,JSON.stringify(S));localStorage.setItem('isp2-current',S.profile.email)}catch(e){}
+ clearTimeout(saveT);saveT=setTimeout(()=>{if(dbDoc)dbDoc.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},900)}
+const C=id=>S.courses.find(c=>c.id===id);
+const T=id=>S.tasks.find(t=>t.id===id);
+
+/* ---------- prayer times (PrayTimes-style calculation) ---------- */
+const dtr=d=>d*Math.PI/180,rtd=r=>r*180/Math.PI;
+const dsin=d=>Math.sin(dtr(d)),dcos=d=>Math.cos(dtr(d)),dtan=d=>Math.tan(dtr(d));
+const darcsin=x=>rtd(Math.asin(x)),darccos=x=>rtd(Math.acos(Math.max(-1,Math.min(1,x)))),darctan2=(y,x)=>rtd(Math.atan2(y,x)),darccot=x=>rtd(Math.atan(1/x));
+const fix=(a,b)=>{a=a-b*Math.floor(a/b);return a<0?a+b:a};
+const METHODS={MWL:{n:'Muslim World League',f:18,i:17},ISNA:{n:'ISNA (North America)',f:15,i:15},Egypt:{n:'Egyptian Authority',f:19.5,i:17.5},Makkah:{n:'Umm al-Qura, Makkah',f:18.5,i:'90min'},Karachi:{n:'Karachi',f:18,i:18}};
+function sunPos(jd){const D=jd-2451545,g=fix(357.529+.98560028*D,360),q=fix(280.459+.98564736*D,360),L=fix(q+1.915*dsin(g)+.02*dsin(2*g),360),e=23.439-.00000036*D;
+ const RA=darctan2(dcos(e)*dsin(L),dcos(L))/15;return{decl:darcsin(dsin(e)*dsin(L)),eqt:q/15-fix(RA,24)}}
+function prayerTimes(date,P){const y=date.getFullYear(),m=date.getMonth()+1,d=date.getDate();
+ let Y=y,M=m;if(M<=2){Y-=1;M+=12}const A=Math.floor(Y/100),B=2-A+Math.floor(A/4);
+ const jd=Math.floor(365.25*(Y+4716))+Math.floor(30.6001*(M+1))+d+B-1524.5-P.lng/(15*24);
+ const tz=-date.getTimezoneOffset()/60,meth=METHODS[P.method]||METHODS.MWL;
+ const mid=t=>fix(12-sunPos(jd+t).eqt,24);
+ const ang=(a,t,ccw)=>{const dc=sunPos(jd+t).decl,n=mid(t),T=darccos((-dsin(a)-dsin(dc)*dsin(P.lat))/(dcos(dc)*dcos(P.lat)))/15;return n+(ccw?-T:T)};
+ const asrF=P.asr==='hanafi'?2:1;
+ const asr=t=>{const dc=sunPos(jd+t).decl;return ang(-darccot(asrF+dtan(Math.abs(P.lat-dc))),t)};
+ const adj=h=>(h+tz-P.lng/15)*60;
+ const r={Fajr:adj(ang(meth.f,5/24,true)),Sunrise:adj(ang(.833,6/24,true)),Dhuhr:adj(mid(12/24))+1,Asr:adj(asr(13/24)),Maghrib:adj(ang(.833,18/24))};
+ r.Isha=meth.i==='90min'?r.Maghrib+90:adj(ang(meth.i,18/24));return r}
+const PRAYERS=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
+
+/* ---------- day items ---------- */
+function dayBusy(date,{skipSessions}={}){const ds=ymd(date),dIdx=di(date),p=S.profile,out=[];
+ S.lectures.filter(l=>l.day===dIdx).forEach(l=>{const c=C(l.courseId);out.push({kind:'lecture',id:l.id,start:tm(l.start),end:tm(l.end),title:(c?c.name:l.title||'Lecture'),sub:(l.type||'Lecture')+(l.venue?' · '+l.venue:''),color:c?c.color:'#6b6560',fixed:1})});
+ S.routines.filter(r=>r.days.includes(dIdx)).forEach(r=>out.push({kind:'routine',id:r.id,start:tm(r.start),end:tm(r.end),title:r.label,sub:'Personal',fixed:1}));
+ if(p.religion==='muslim'){const pt=prayerTimes(date,p.prayer);PRAYERS.forEach(n=>{const len=(n==='Dhuhr'&&dIdx===4)?60:p.prayer.buffer;out.push({kind:'prayer',start:pt[n],end:pt[n]+len,title:n==='Dhuhr'&&dIdx===4?"Jumu'ah":n,sub:'',fixed:1})})}
+ if(p.meals){out.push({kind:'meal',start:750,end:795,title:'Lunch',fixed:1});out.push({kind:'meal',start:1140,end:1185,title:'Dinner',fixed:1})}
+ if(!skipSessions)S.sessions.filter(s=>s.date===ds).forEach(s=>{const c=C(s.courseId),t=T(s.taskId);out.push({kind:'session',id:s.id,start:tm(s.start),end:tm(s.end),title:(c?c.name:'Study'),sub:t?t.title:(s.kind==='revision'?'Revision':'Study block'),color:c?c.color:'#2d6a4f',locked:s.locked,status:s.status})});
+ return out.sort((a,b)=>a.start-b.start)}
+
+/* ---------- scheduling engine ---------- */
+function scores(fromDate){const f=S.profile.factors,ft0=Object.values(f).reduce((a,b)=>a+b,0)||1,tw=S.courses.reduce((a,c)=>a+(+c.weight||0),0)||1,td=ymd(fromDate);
+ const raw=S.courses.map(c=>{
+  const w=(+c.weight||0)/tw,d=(+c.difficulty||3)/5,cf=1-((+c.confidence||3)-1)/4;
+  const pend=S.tasks.filter(t=>t.courseId===c.id&&t.status!=='done'&&t.due&&t.due>=td);
+  let dl=0;pend.forEach(t=>{const days=Math.max(1,daysBetween(td,t.due)),rem=Math.max(0,(+t.est||1)-(+t.spent||0));if(days<=14)dl+=rem/days});
+  let ex=0;if(c.exam&&c.exam>=td){const dd=daysBetween(td,c.exam);if(dd<=28)ex=1-dd/28}
+  return{c,parts:{weight:w,difficulty:d,confidence:cf,deadline:Math.min(1,dl/2),exam:ex}}});
+ const maxes={};['weight','difficulty','confidence','deadline','exam'].forEach(k=>maxes[k]=Math.max(...raw.map(r=>r.parts[k]),0)||1);
+ return raw.map(r=>{let s=0;for(const k in maxes)s+=(f[k]/ft0)*(r.parts[k]/maxes[k]);return{c:r.c,s:Math.max(s,.04)}})}
+function allocation(hours,fromDate=new Date()){const sc=scores(fromDate),tot=sc.reduce((a,b)=>a+b.s,0)||1;
+ let rows=sc.map(x=>({c:x.c,h:Math.round(hours*x.s/tot*2)/2}));
+ const diff=hours-rows.reduce((a,b)=>a+b.h,0);if(rows.length&&diff){rows.sort((a,b)=>b.h-a.h);rows[0].h=Math.max(0,rows[0].h+diff)}
+ return rows.sort((a,b)=>b.h-a.h)}
+function freeSlots(date,taken){const p=S.profile,L=+p.sessionLen,B=+p.breakLen,maxC=+p.maxConsec;
+ let lo=tm(p.wake)+30,hi=tm(p.sleep)-30;if(ymd(date)===today()&&!freeSlots.all)lo=Math.max(lo,Math.ceil((nowMin()+10)/15)*15);
+ const busy=dayBusy(date,{skipSessions:true}).concat(taken).map(b=>[b.start,b.end]).sort((a,b)=>a[0]-b[0]);
+ const free=[];let cur=lo;for(const[s,e]of busy){if(s>cur)free.push([cur,Math.min(s,hi)]);cur=Math.max(cur,e)}if(cur<hi)free.push([cur,hi]);
+ const slots=[];for(const[a,b]of free){let t=a,run=0;while(b-t>=30){const len=Math.min(L,b-t);slots.push({start:t,end:t+len});run++;t+=len+(run>=maxC?Math.max(30,B*2):B);if(run>=maxC)run=0}}
+ return slots}
+function energyBonus(start){const e=S.profile.energy;return(e==='morning'&&start<720)||(e==='afternoon'&&start>=720&&start<1020)||(e==='evening'&&start>=1020)}
+function generate(weekOff=0,opt={}){const p=S.profile,mon=monday(weekOff),td=opt.all?ymd(mon):today(),days=[...Array(7)].map((_,i)=>addD(mon,i)).filter(d=>ymd(d)>=td);
+ // keep locked, completed, past and manually added sessions; remove unlocked future generated ones
+ S.sessions=S.sessions.filter(s=>{const inWeek=days.some(d=>ymd(d)===s.date);if(!inWeek)return true;if(s.locked||s.status!=='planned'||s.manual)return true;if(s.date===td&&tm(s.end)<=nowMin())return true;return false});
+ const weekDates=[...Array(7)].map((_,i)=>ymd(addD(mon,i)));
+ const kept=S.sessions.filter(s=>weekDates.includes(s.date)&&s.status!=='missed');
+ const used=kept.reduce((a,s)=>a+(tm(s.end)-tm(s.start)),0)/60;
+ let budget=Math.max(0,+p.weeklyHours-used);
+ const studyDays=days.filter(d=>p.studyDays[di(d)]);if(!studyDays.length||!S.courses.length)return{added:0};
+ const perDayCap=Math.min(+p.dailyMax||6,Math.ceil(budget/studyDays.length+1))*60;
+ const pool=[],dayUsed={};
+ studyDays.forEach(d=>{const ds=ymd(d);const taken=S.sessions.filter(s=>s.date===ds).map(s=>({start:tm(s.start),end:tm(s.end)}));dayUsed[ds]=taken.reduce((a,b)=>a+b.end-b.start,0);freeSlots(d,taken).forEach(sl=>pool.push({...sl,date:ds,di:di(d)}))});
+ const add=(sl,courseId,taskId,kind)=>{const len=sl.end-sl.start;S.sessions.push({id:uid(),date:sl.date,start:ft(sl.start),end:ft(sl.end),courseId,taskId:taskId||null,locked:false,status:'planned',kind});sl.used=1;dayUsed[sl.date]+=len;budget-=len/60;return len};
+ let added=0;
+ // 1) tasks with deadlines: spread before due date
+ const tasks=S.tasks.filter(t=>t.status!=='done'&&t.due&&t.due>=td).sort((a,b)=>a.due.localeCompare(b.due)||(b.priority-a.priority));
+ const assigned={};
+ for(const t of tasks){const planned=S.sessions.filter(s=>s.taskId===t.id&&s.status!=='missed').reduce((a,s)=>a+(tm(s.end)-tm(s.start)),0)/60;
+  let need=Math.max(0,(+t.est||1)-(+t.spent||0)-planned)*60;if(need<=0)continue;
+  const cands=pool.filter(sl=>!sl.used&&sl.date<=t.due);const byDay={};cands.forEach(sl=>(byDay[sl.date]=byDay[sl.date]||[]).push(sl));
+  let guard=0;while(need>0&&guard++<40){let placed=false;for(const ds of Object.keys(byDay).sort()){if(need<=0)break;const sl=byDay[ds].find(x=>!x.used);if(!sl||dayUsed[ds]>=perDayCap+60)continue;
+    if(need<sl.end-sl.start&&need>=30)sl.end=sl.start+Math.ceil(need/15)*15;need-=add(sl,t.courseId,t.id,'task');added++;placed=true;assigned[t.courseId]=(assigned[t.courseId]||0)}if(!placed)break}}
+ // 2) course allocation for the rest
+ const alloc=allocation(+p.weeklyHours,mon);const deficit={};alloc.forEach(a=>{const have=S.sessions.filter(s=>weekDates.includes(s.date)&&s.courseId===a.c.id&&s.status!=='missed').reduce((x,s)=>x+(tm(s.end)-tm(s.start)),0)/60;deficit[a.c.id]=a.h-have});
+ let prev=null;
+ const rest=pool.filter(sl=>!sl.used).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start);
+ for(const sl of rest){if(budget<=.25)break;if(dayUsed[sl.date]>=perDayCap)continue;
+  const lastOnDay=S.sessions.filter(s=>s.date===sl.date&&tm(s.end)<=sl.start).sort((a,b)=>tm(b.end)-tm(a.end))[0];prev=lastOnDay&&tm(lastOnDay.end)>=sl.start-40?lastOnDay.courseId:null;
+  const pc=prev&&C(prev);
+  let best=null,bv=-1e9;for(const c of S.courses){const df=deficit[c.id]||0;if(df<=.2)continue;if(c.id===prev)continue;if(pc&&+pc.difficulty>=4&&+c.difficulty>=4)continue;
+   const v=df*(energyBonus(sl.start)?1+(+c.difficulty)/8:1)+(opt.jitter?Math.random()*1.2:0);if(v>bv){bv=v;best=c}}
+  if(!best)continue;const len=Math.min(sl.end-sl.start,Math.round(deficit[best.id]*60/15)*15||30);sl.end=sl.start+Math.max(30,len);
+  const exSoon=best.exam&&best.exam>=sl.date&&daysBetween(sl.date,best.exam)<=14;
+  deficit[best.id]-=add(sl,best.id,null,exSoon?'revision':'study')/60;added++}
+ save();return{added}}
+function planTask(t){const td=today(),end=t.due||ymd(addD(new Date(),7));const before=S.sessions.length;
+ const days=[];for(let d=new Date();ymd(d)<=end;d=addD(d,1)){if(S.profile.studyDays[di(d)])days.push(new Date(d))}
+ if(!days.length)days.push(new Date());
+ const planned=S.sessions.filter(s=>s.taskId===t.id&&s.status!=='missed').reduce((a,s)=>a+(tm(s.end)-tm(s.start)),0);
+ let need=Math.max(0,((+t.est||1)-(+t.spent||0))*60-planned);const per=Math.max(30,Math.ceil(need/days.length/15)*15);
+ let rounds=0;while(need>0&&rounds++<4){for(const d of days){if(need<=0)break;const ds=ymd(d);const taken=S.sessions.filter(s=>s.date===ds).map(s=>({start:tm(s.start),end:tm(s.end)}));
+  const sl=freeSlots(d,taken)[0];if(!sl)continue;const len=Math.min(per,need,sl.end-sl.start);if(len<30&&need>=30)continue;
+  S.sessions.push({id:uid(),date:ds,start:ft(sl.start),end:ft(sl.start+len),courseId:t.courseId,taskId:t.id,locked:true,status:'planned',kind:'task',manual:1});need-=len}}
+ save();return S.sessions.length-before}
+
+/* ---------- icons + nav ---------- */
+const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',timetable:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',tasks:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',courses:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',analytics:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'};
+const VIEWS=[['home','Home'],['timetable','Calendar'],['tasks','Tasks'],['focus','Focus'],['courses','Courses'],['analytics','Stats'],['profile','Profile']];const EXTRA=['about'];
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';
+function drawNav(cur){const A=([k,n])=>'<a href="#'+k+'" class="'+(k===cur?'on':'')+'">'+icon(k)+n+'</a>';$('#nav').innerHTML='<div class="grp">My desk</div>'+VIEWS.slice(0,3).map(A).join('')+'<div class="grp">Study</div>'+VIEWS.slice(3,6).map(A).join('')+'<div class="grp">You</div>'+A(VIEWS[6]);
+ $('#bnav').innerHTML=VIEWS.slice(0,4).concat([['courses','Courses']]).map(([k,n])=>'<a href="#'+k+'" class="'+(k===cur?'on':'')+'">'+icon(k)+n+'</a>').join('')}
+
+/* ---------- sheet ---------- */
+function sheet(html){$('#sheetBox').innerHTML=html;$('#sheet').classList.add('open');setTimeout(()=>{const f=$('#sheetBox input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([data-cb]),#sheetBox select');if(f&&!matchMedia('(max-width:600px)').matches)f.focus();$('.dlg').scrollTop=0},30)}
+function closeSheet(){$('#sheet').classList.remove('open')}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+const courseOpts=(sel,blankLbl)=>(blankLbl?'<option value="">'+blankLbl+'</option>':'')+S.courses.map(c=>'<option value="'+c.id+'"'+(c.id===sel?' selected':'')+'>'+esc(c.name)+'</option>').join('');
+
+/* ---------- views ---------- */
+let route='home',weekOff=0,selDay=di(new Date()),taskFilter='open';
+const V={};
+
+const pubNav=cur=>`<nav class="pnav"><button class="brand ghost" data-act="go" data-to="" style="padding:0;min-height:0;box-shadow:none">Study Planner</button><div class="pl">${[['how','How it works'],['demo','Try the demo'],['about','About']].map(([k,n])=>`<button class="ghost sm${cur===k?' on':''}" data-act="${k==='demo'?'demo':'go'}" data-to="${k}">${n}</button>`).join('')}<button class="sm pri" data-act="go" data-to="">Sign in</button></div></nav>`;
+V.how=()=>`${pubNav('how')}
+<style>.hw{max-width:980px;margin:0 auto}.hw h1{font-size:clamp(32px,4.4vw,48px);letter-spacing:-.02em;margin:26px 0 10px}.hw>p.lead{font-size:17px;color:var(--mute);max-width:60ch;margin:0 0 30px}
+.stp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:34px}.stp .card{padding:18px}.stp svg{width:34px;height:34px;padding:7px;border-radius:9px;background:var(--soft);stroke:var(--ink);fill:none;stroke-width:1.7}.stp h3{margin:12px 0 6px;font-size:16px}.stp p{margin:0;font-size:13.5px;color:var(--mute)}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}.fx{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:10px;align-items:center;font-size:14px;padding:7px 0;border-top:1px solid var(--line)}.fx:first-of-type{border-top:0}.fx i{display:block;height:8px;border-radius:8px;background:var(--acc)}
+.faq details{border-top:1px solid var(--line);padding:12px 0}.faq summary{cursor:pointer;font-weight:600}.faq p{margin:8px 0 0;color:var(--mute);font-size:14.5px}
+@media(max-width:900px){.stp{grid-template-columns:1fr 1fr}.two2{grid-template-columns:1fr}}@media(max-width:480px){.stp{grid-template-columns:1fr}}</style>
+<div class="hw"><h1>How it works</h1><p class="lead">Five minutes of setup, then the planner does the arithmetic of your week: where your free time is, which course needs it most, and what to move when something slips.</p>
+<div class="stp">${[['<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>','Add your timetable','Upload a photo, PDF, Excel or CSV of your classes, or type them in. You check every class before it is saved.'],
+['<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','Rate your courses','Weight, difficulty, how confident you feel and the exam date. These decide how hours are shared out.'],
+['<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>','Set your day','Wake and sleep times, meals, prayer times for your city, and the days you can study.'],
+['<path d="M5 12l4 4 10-10"/>','Approve the plan','See the proposed sessions for the next 7 days. Approve them or ask for a different arrangement.'],
+['<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>','Focus and adjust','Start a focus session from any block. Missed one? The time goes back into free slots later in the week.']].map(([ic,t,d])=>`<div class="card"><svg viewBox="0 0 24 24">${ic}</svg><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
+<div class="two2"><section class="card"><h3>What decides your hours</h3><p class="muted" style="margin:4px 0 12px;font-size:14px">Starting mix, which you can change on your profile.</p>
+ ${[['Course weight',25],['Difficulty',20],['Low confidence',15],['Upcoming deadlines',20],['Exam proximity',20]].map(([n,v])=>`<div class="fx"><span>${n}</span><span class="row" style="flex-wrap:nowrap"><i style="width:${v*3}%"></i><small class="muted">${v}%</small></span></div>`).join('')}</section>
+ <section class="card"><h3>Three ways to plan</h3>${[['Plan it with me','Lock the sessions you care about. The planner arranges the rest and only moves unlocked sessions when things change.'],['Plan it for me','Every study block is placed automatically and re-planned when you ask.'],['I\'ll plan myself','Nothing is added automatically; you drag in your own study blocks.']].map(([t,d])=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${t}</b><p class="muted" style="margin:3px 0 0;font-size:14px">${d}</p></div>`).join('')}</section></div>
+<section class="card faq"><h3>Questions</h3>
+${[['Do I need a password?','No. Sign in with your email and your planner opens where you left it.'],['Can I get my timetable into Google Calendar?','Yes. Export a calendar file (.ics) for Google Calendar, Apple Calendar or Outlook, or a spreadsheet (.csv) for Excel.'],['What happens if I miss a session?','Mark it missed, press Reschedule, and the missed time is placed in free slots later in the week without touching your locked sessions.'],['Does it handle prayer times?','Optionally. Choose your city and the five daily prayers are calculated and kept free, with a longer block for Jumu\'ah on Fridays.'],['Is it free?','Yes.']].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
+<div class="row" style="justify-content:center;margin:30px 0 10px"><button class="pri" data-act="go" data-to="">Create my planner</button><button data-act="demo">Try the demo first</button></div></div>`;
+V.signin=()=>pubNav('')+`
+<style>.sg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:center;min-height:76vh}
+.sg h1{font-size:clamp(34px,4.6vw,54px);line-height:1.08;letter-spacing:-.025em}.sg h1 span{color:var(--mute)}
+.sg .lead{font-size:17px;color:var(--mute);max-width:48ch;margin:18px 0 26px}
+.feat{display:grid;gap:14px;margin:0;padding:0;list-style:none}.feat li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;font-size:14.5px}
+.feat svg{width:34px;height:34px;padding:7px;border-radius:9px;background:var(--soft);stroke:var(--ink);fill:none;stroke-width:1.7}.feat b{display:block;font-size:15px}
+.sgc{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:0 18px 44px rgba(0,0,0,.07)}
+.sgc h2{font-size:24px}.sgc .f{margin-top:18px}
+@media(max-width:860px){.sg{grid-template-columns:1fr;gap:28px;min-height:0}}</style>
+<section class="sg">
+ <div><h1>Your study plan,<br><span>built around your real week.</span></h1>
+  <p class="lead">Upload your class timetable and the planner fits study time around lectures, meals, prayers and the things you already do, then keeps adjusting when your week changes.</p>
+  <ul class="feat">
+   <li>${'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>'}<span><b>Reads your timetable</b>Upload a photo, PDF, Excel or CSV of your classes.</span></li>
+   <li>${'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'}<span><b>Hours go where they're needed</b>Harder courses, close exams and due work get more time.</span></li>
+   <li>${'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>'}<span><b>Focus, then track it</b>A focus timer, missed-session rescheduling and honest weekly stats.</span></li>
+  </ul><div class="row" style="margin-top:24px"><button data-act="demo">Try the demo</button><button class="ghost" data-act="go" data-to="how">See how it works</button></div></div>
+ <div class="sgc"><h2>Sign in</h2><p class="muted" style="margin:6px 0 0">Just your email. No password.</p>
+  <form id="signinForm" class="f"><label>Email<input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
+  <button class="pri" type="submit" style="min-height:46px">Continue</button></form>
+  <p class="cap" style="margin:18px 0 0;font-weight:400">Built by Muhammad Amanullah Mansoor · <button class="ghost sm" data-act="go" data-to="about" style="padding:0;min-height:0;text-decoration:underline">about &amp; contact</button></p></div>
+</section>`;
+
+const STEPS=['About you','Timetable','Courses','Your day','How to plan','Review'];
+V.setup=()=>{const p=S.profile,st=S.setupStep||0;
+ const head=`<div class="wz"><div class="row" style="justify-content:space-between"><span class="cap">Step ${st+1} of ${STEPS.length} · ${STEPS[st]}</span><button class="sm ghost" data-act="signout">Not ${esc(p.email)}?</button></div><div class="wzbar"><i style="width:${(st+1)/STEPS.length*100}%"></i></div></div>`;
+ const nav=(next='Continue')=>`<div class="row wznav">${st?'<button type="button" class="ghost" data-act="wzback">Back</button>':''}<button class="pri" type="submit">${next}</button></div>`;
+ let body='';
+ if(st===0)body=`<h1>Tell us about you</h1><p class="muted">This helps the planner and your profile.</p>
+  <form id="wizForm" class="f card"><label>Your name<input name="name" required value="${esc(p.name)}" autocomplete="name"></label>
+  <div class="two"><label>Country${cb('country','country',p.country)}</label><label>University${cb('uni','uni',p.uni)}</label></div>
+  <div class="two"><label>Programme${cb('programme','prog',p.programme)}</label><label>Year and semester${cb('semester','sem',p.semester)}</label></div>${nav()}</form>`;
+ else if(st===1)body=`<h1>Add your class timetable</h1><p class="muted">Your lectures become fixed blocks. The planner never puts study time on top of them.</p>
+  <div class="opts2"><label class="up card"><input type="file" id="ttFile" accept=".csv,.txt,.tsv,.xlsx,.xls,.pdf,image/*" style="position:absolute;opacity:0;width:1px;height:1px">
+   <b>Upload it</b><span class="muted">A photo or screenshot, PDF, Excel or CSV file. You check every class before it's added.</span><span class="btnf" style="margin-top:10px;align-self:flex-start">Choose a file</span></label>
+   <div class="card up"><b>Type it in</b><span class="muted">Add each lecture, lab or tutorial with its day and time.</span><div class="row" style="margin-top:10px"><button class="sm" data-act="add-lecture">Add a class</button><button class="sm ghost" data-act="import-lectures">Paste from a sheet</button></div></div></div>
+  <section class="card" style="margin-top:16px;padding:0"><div class="row" style="justify-content:space-between;padding:14px 18px"><h3>Your classes</h3><span class="cap">${S.lectures.length} added</span></div>
+  ${S.lectures.length?S.lectures.slice().sort((a,b)=>a.day-b.day||tm(a.start)-tm(b.start)).map(l=>{const c=C(l.courseId);return `<div class="lrow"><span class="cap">${DAYS[l.day]}</span><span>${l.start}–${l.end}</span><b>${esc(c?c.name:l.title)}</b><span class="muted">${esc(l.type||'')}${l.venue?' · '+esc(l.venue):''}</span><button class="sm ghost" data-act="edit-lecture" data-id="${l.id}">Edit</button></div>`}).join(''):'<p class="muted" style="padding:0 18px 18px;margin:0">Nothing yet.</p>'}</section>
+  <form id="wizForm" class="row wznav">${'<button type="button" class="ghost" data-act="wzback">Back</button>'}<button class="pri" type="submit">${S.lectures.length?'Continue':'Skip for now'}</button></form>`;
+ else if(st===2){const tw=S.courses.reduce((a,c)=>a+(+c.weight||0),0);body=`<h1>Rate your courses</h1><p class="muted">Harder courses, lower confidence and closer exams get more study hours. Weights should add up to about 100%.</p>
+  <form id="wizForm" class="f">${S.courses.map(c=>`<div class="card crs"><div class="row" style="justify-content:space-between"><b>${esc(c.name)}</b><button type="button" class="sm ghost" data-act="del-course" data-id="${c.id}">Remove</button></div>
+   <div class="four"><label>Weight %<input type="number" name="w_${c.id}" min="0" max="100" value="${c.weight}"></label><label>Difficulty<select name="d_${c.id}">${[1,2,3,4,5].map(i=>`<option value="${i}"${+c.difficulty===i?' selected':''}>${DIFF[i]}</option>`).join('')}</select></label><label>Confidence<select name="c_${c.id}">${[1,2,3,4,5].map(i=>`<option value="${i}"${+c.confidence===i?' selected':''}>${['','Very low','Low','Okay','Good','Very good'][i]}</option>`).join('')}</select></label><label>Exam date<input type="date" name="e_${c.id}" value="${c.exam||''}"></label></div></div>`).join('')||'<p class="muted">No courses yet. Add one below, or go back and add your timetable.</p>'}
+   <div class="row" style="justify-content:space-between"><button type="button" class="sm" data-act="add-course">Add a course</button><span class="cap">weights total ${tw}%</span></div>${nav()}</form>`}
+ else if(st===3)body=`<h1>Your day</h1><p class="muted">The planner keeps these times free.</p>
+  <form id="wizForm" class="f card"><div class="two"><label>I wake up at<input type="time" name="wake" value="${p.wake}"></label><label>I go to sleep at<input type="time" name="sleep" value="${p.sleep}"></label></div>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="meals"${p.meals?' checked':''}>Keep lunch (12:30) and dinner (19:00) free</label>
+  <label>Prayer times<select name="religion" id="relSel"><option value="none">Don't add prayer times</option><option value="muslim"${p.religion==='muslim'?' selected':''}>Add the five daily prayers</option></select></label>
+  <div class="two"><label>Your city${cb('city','city',p.prayer.city)}</label><label>Minutes per prayer<input type="number" name="buffer" min="5" max="60" value="${p.prayer.buffer}"></label></div>
+  <input type="hidden" name="lat" value="${p.prayer.lat}"><input type="hidden" name="lng" value="${p.prayer.lng}">${nav()}</form>`;
+ else if(st===4)body=`<h1>How should we plan?</h1><p class="muted">You can change this any time on your profile.</p>
+  <form id="wizForm" class="f">
+  <fieldset class="modes">${[['hybrid','Plan it with me','Recommended. You lock the sessions you care about; the planner fills the rest and adjusts when things change.'],['auto','Plan it for me','The planner arranges all your study time automatically.'],['manual','I\'ll plan myself','No automatic sessions. You add study blocks on the calendar yourself.']].map(([k,t,d])=>`<label class="opt"><input type="radio" name="mode" value="${k}"${p.mode===k?' checked':''}><span><b>${t}</b><br><small class="muted">${d}</small></span></label>`).join('')}</fieldset>
+  <div class="card f"><div class="two"><label>Study hours per week<input type="number" name="weeklyHours" min="1" max="80" value="${p.weeklyHours}"></label><label>I focus best in the<select name="energy">${['morning','afternoon','evening'].map(e=>`<option${p.energy===e?' selected':''}>${e}</option>`).join('')}</select></label></div>
+  <div class="two"><label>Session length (minutes)<input type="number" name="sessionLen" min="25" max="120" step="5" value="${p.sessionLen}"></label><label>Break between sessions<input type="number" name="breakLen" min="5" max="45" step="5" value="${p.breakLen}"></label></div>
+  <fieldset style="border:0;padding:0;margin:0"><legend class="muted" style="font-size:13px;margin-bottom:6px">Days I can study</legend><div class="row">${DAYS.map((d,i)=>`<label class="pill"><input type="checkbox" name="sd${i}"${p.studyDays[i]?' checked':''}>${d}</label>`).join('')}</div></fieldset></div>${nav()}</form>`;
+ else{const wd=[...Array(7)].map((_,i)=>ymd(addD(new Date(),i)));const ses=S.sessions.filter(x=>wd.includes(x.date)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  body=`<h1>Review your plan</h1><p class="muted">${p.mode==='manual'?'You chose to plan yourself, so nothing was added automatically.':`${ses.length} study sessions, ${hrs(ses.reduce((a,x)=>a+tm(x.end)-tm(x.start),0))} over the next 7 days. Approve it, or ask for a different arrangement.`}</p>
+  ${p.mode==='manual'?'':`<section class="card" style="padding:0">${wd.filter(d=>ses.some(x=>x.date===d)).map(d=>`<div class="rvd"><span class="lbl">${pd(d).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})}</span>${ses.filter(x=>x.date===d).map(x=>{const c=C(x.courseId),t=T(x.taskId);return `<div class="rvr"><span class="cap">${x.start}–${x.end}</span><span class="sq" style="--c:${c?c.color:'#888'}"></span><span>${esc(c?c.name:'Study')}${t?' · '+esc(t.title):''}</span></div>`}).join('')}</div>`).join('')||'<p class="muted" style="padding:18px;margin:0">No free time was found this week. Try more study days or a later bedtime.</p>'}</section>`}
+  <form id="wizForm" class="row wznav"><button type="button" class="ghost" data-act="wzback">Back</button>${p.mode==='manual'?'':'<button type="button" data-act="wzregen">Try a different arrangement</button>'}<button class="pri" type="submit">Approve and start</button></form>`}
+ return `<style>.wz{max-width:760px;margin:0 auto 18px}.wzbar{height:4px;background:var(--soft);border-radius:4px;margin-top:8px}.wzbar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+ .wzw{max-width:760px;margin:0 auto}.wzw>h1{margin-bottom:4px}.wzw>p.muted{margin:0 0 18px}.wznav{justify-content:flex-end;margin-top:18px}
+ .opts2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.up{display:flex;flex-direction:column;gap:4px;cursor:pointer;position:relative}.up:focus-within{outline:2px solid var(--acc2)}
+ .lrow{display:grid;grid-template-columns:44px 100px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 18px;border-top:1px solid var(--line);font-size:14px}
+ .crs{padding:16px}.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}.modes{border:0;padding:0;margin:0;display:grid;gap:10px}
+ .rvd{padding:12px 18px;border-top:1px solid var(--line)}.rvd:first-child{border-top:0}.rvr{display:grid;grid-template-columns:96px 16px minmax(0,1fr);gap:10px;align-items:center;padding:5px 0;font-size:14px}
+ @media(max-width:700px){.opts2,.four{grid-template-columns:1fr 1fr}.lrow{grid-template-columns:40px minmax(0,1fr) auto;}.lrow>span:nth-child(2){grid-column:2}.lrow>span.muted{display:none}}
+ @media(max-width:480px){.opts2{grid-template-columns:1fr}}</style>${head}<div class="wzw">${body}</div>`};
+
+function stats(){const td=today(),mon=ymd(monday()),wk=S.focus.filter(f=>f.date>=mon),tday=S.focus.filter(f=>f.date===td);
+ let streak=0;for(let d=new Date();;d=addD(d,-1)){const m=S.focus.filter(f=>f.date===ymd(d)).reduce((a,f)=>a+f.actual,0);if(m>=10)streak++;else if(ymd(d)!==td)break;if(streak>400)break}
+ return{today:tday.reduce((a,f)=>a+f.actual,0),week:wk.reduce((a,f)=>a+f.actual,0),streak}}
+const avatar=(cls='')=>{const p=S.profile,ph=p.photo;const ok=typeof ph==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(ph);const ini=(p.name||'You').split(/\s+/).map(w=>(w.match(/\p{L}/u)||[''])[0]).filter(Boolean).slice(0,2).join('').toUpperCase();return `<span class="av ${cls}">${ok?`<img src="${ph}" alt="">`:esc(ini)}</span>`};
+const hb=(done,target)=>{const n=Math.max(1,Math.ceil(target),Math.ceil(done));let h='';for(let i=0;i<n;i++){const f=done-i;h+='<i class="'+(i>=Math.ceil(target)?'x':f>=1?'f':f>0?'h':'')+'"></i>'}return '<div class="hb" aria-hidden="true">'+h+'</div>'};
+const KIC={session:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5"/>',lecture:'<path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12v5c3 2 7 2 10 0v-5"/>',prayer:'<path d="M20 14a8 8 0 1 1-9.5-10A6.5 6.5 0 0 0 20 14z"/>',meal:'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 6 0 8v10"/>',routine:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',done:'<path d="M5 12l4 4 10-10"/>'};
+function itemRow(it,opts={}){const past=opts.date===today()&&it.end<nowMin();const col=it.kind==='session'||it.kind==='lecture'?it.color:'var(--mute)';
+ const st=it.status==='done'?' · done':it.status==='missed'?' · missed':'';
+ return `<div class="it ${it.kind}${past?' past':''}${it.status==='done'?' done':''}"${it.kind==='session'?` data-act="sess" data-id="${it.id}" role="button" tabindex="0"`:''}>
+ <span class="t">${ft(it.start)}<small>${ft(it.end)}</small></span><svg class="ic" viewBox="0 0 24 24" style="--c:${it.kind==='session'||it.kind==='lecture'?col:'var(--mute)'}" aria-hidden="true">${KIC[it.status==='done'?'done':it.kind]||KIC.session}</svg>
+ <span class="b"><b>${esc(it.title)}</b><small>${esc(it.sub||'')}${st}${it.locked?' · locked':''}</small></span></div>`}
+
+V.home=()=>{const p=S.profile,d=new Date(),items=dayBusy(d),st=stats(),hr=d.getHours();
+ const greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+ const sess=items.filter(i=>i.kind==='session'),next=sess.find(i=>i.end>nowMin()&&i.status==='planned');
+ const due=S.tasks.filter(t=>t.status!=='done').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')).slice(0,5);
+ const exams=S.courses.filter(c=>c.exam&&c.exam>=today()).sort((a,b)=>a.exam.localeCompare(b.exam)).slice(0,4);
+ const mon=ymd(monday()),weekPlanned=S.sessions.filter(s=>s.date>=mon&&s.date<=ymd(addD(monday(),6))).reduce((a,s)=>a+tm(s.end)-tm(s.start),0);
+ const missed=S.sessions.filter(s=>s.status==='planned'&&(s.date<today()||(s.date===today()&&tm(s.end)<nowMin()-30)));
+ return `
+<style>.hgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.agenda{padding:0;overflow:hidden}.agenda .hd{padding:18px 20px 10px;display:flex;justify-content:space-between;gap:10px;align-items:end;flex-wrap:wrap}
+@media(max-width:860px){.hgrid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.kpis div:nth-child(3){border-left:0}.kpis div:nth-child(n+3){border-top:1px solid var(--line)}}</style>
+<div class="top"><div><div class="nb"><span>date <u>${pad(d.getDate())}</u> / <u>${pad(d.getMonth()+1)}</u> / <u>${String(d.getFullYear()).slice(2)}</u></span><span class="wd">${'mtwtfss'.split('').map((x,i)=>`<span class="${i===di(d)?'on':''}">${x}</span>`).join('')}</span></div><div class="row" style="gap:14px;flex-wrap:nowrap"><a href="#profile" style="text-decoration:none">${avatar('md')}</a><h1>${greet}${p.name?', '+esc(p.name.split(' ')[0]):''}.</h1></div></div>
+<div class="row"><button data-act="quick-task">Add a task</button><button class="pri" data-act="go-focus">${next?'Focus on '+esc(next.title):'Start a focus session'}</button></div></div>
+<div class="kpis"><div><i>Today's focus</i><b>${hrs(st.today)}</b><span>${sess.filter(x=>x.status==='done').length} of ${sess.length} blocks done</span></div><div><i>This week</i><b>${hrs(st.week)} <small style="font-size:18px;color:var(--mute)">/ ${p.weeklyHours}h</small></b><span>of your target</span></div><div><i>Streak</i><b>${st.streak}</b><span>day${st.streak===1?'':'s'} in a row</span></div><div><i>On your plate</i><b>${S.tasks.filter(t=>t.status!=='done').length}</b><span>open tasks</span></div></div>
+<div class="hgrid">
+ <section class="card agenda"><div class="spiral"></div><div class="hd"><div><h2>Today</h2><span class="cap">${sess.length} study block${sess.length===1?'':'s'} · ${hrs(sess.reduce((a,s)=>a+s.end-s.start,0))} planned</span></div><a href="#timetable" class="pill">Open the week</a></div>
+  ${items.length?items.map(i=>itemRow(i,{date:today()})).join(''):'<p style="padding:0 20px 20px" class="muted">Nothing planned today.</p>'}
+  ${!sess.length?`<div style="padding:16px 20px;border-top:1px solid var(--line)" class="row"><span class="muted" style="flex:1">No study sessions yet this week.</span><button class="grn sm" data-act="generate">Generate my week</button></div>`:''}
+ </section>
+ <div class="grid">
+  <section class="next"><span class="lbl">${next?'Up next':'Today'}</span>${next?`<h2>${esc(next.title)}</h2><p>${ft(next.start)} – ${ft(next.end)} · ${esc(next.sub)}</p><button data-act="sess-focus" data-id="${next.id}">Start focusing</button>`:`<h2>${sess.length?'All done for today':'Nothing planned yet'}</h2><p>${sess.length?'Rest, or pull something forward from tomorrow.':'Let the planner fill your free time with study blocks.'}</p><button data-act="generate">${sess.length?'Plan the rest of the week':'Generate my week'}</button>`}</section>
+  ${missed.length?`<section class="card" style="border-color:var(--warn)"><h3>${missed.length} session${missed.length>1?'s':''} slipped</h3><p class="muted" style="margin:6px 0 12px">Mark what you actually did, then let the planner move the rest into free time.</p><div class="row"><button class="sm" data-act="review-missed">Review</button><button class="sm grn" data-act="reschedule">Reschedule the rest</button></div></section>`:''}
+  <section class="card"><div class="row" style="justify-content:space-between"><h3>Due soon</h3><a href="#tasks" class="cap">all tasks</a></div><div class="lst" style="margin-top:8px">${due.length?due.map(t=>{const c=C(t.courseId),dd=t.due?daysBetween(today(),t.due):null;return `<div><span class="dot" style="--c:${c?c.color:'var(--mute)'}"></span><span style="flex:1">${esc(t.title)}<br><small class="muted">${c?esc(c.name):'Personal'}</small></span><span class="pill" style="${dd!==null&&dd<=2?'color:var(--warn)':''}">${dd===null?'no date':dd<0?'overdue':dd===0?'today':dd===1?'tomorrow':'in '+dd+' days'}</span></div>`}).join(''):'<p class="muted">Nothing due. Add assignments so the planner can schedule them.</p>'}</div></section>
+
+ </div>
+</div>`};
+
+let ttView='month',monthOff=0,dayDate=today();
+function monthItems(ds){const out=[];S.sessions.filter(x=>x.date===ds).sort((a,b)=>a.start.localeCompare(b.start)).forEach(x=>{const c=C(x.courseId),t=T(x.taskId);out.push({id:x.id,act:'sess',c:c?c.color:'#6b7280',t:t?t.title:(c?c.name:'Study'),ty:x.kind==='revision'?'Revision':'Study',done:x.status==='done',miss:x.status==='missed'})});
+ S.tasks.filter(t=>t.due===ds&&t.status!=='done').forEach(t=>{const c=C(t.courseId);out.unshift({id:t.id,act:'edit-task',c:c?c.color:'#6b7280',t:t.title,ty:t.cat==='Assignment'?'Assignment':t.cat==='Personal'?'Personal':t.cat==='Reading'?'Reading':'Homework',due:1})});
+ S.courses.filter(c=>c.exam===ds).forEach(c=>out.unshift({id:c.id,act:'edit-course',c:c.color,t:c.name,ty:'Exam',ex:1}));return out}
+const ev=e=>`<button class="ev${e.done?' done':''}${e.miss?' miss':''}${e.ex?' ex':''}" style="--c:${e.c}" data-act="${e.act}" data-id="${e.id}" title="${esc(e.t)}"><span class="evn">${esc(e.t)}</span>${e.ty?`<span class="evt">${e.ty}</span>`:''}</button>`;
+V.timetable=()=>{const p=S.profile,narrow=matchMedia('(max-width:760px)').matches;let body='',title='';
+ const tools=`<div class="row"><button class="ghost" data-act="export">Export</button><button class="pri" data-act="addmenu" data-d="${ttView==='day'?dayDate:today()}">+ Add item</button></div>`;
+ if(ttView==='month'){const first=new Date();first.setHours(0,0,0,0);first.setDate(1);first.setMonth(first.getMonth()+monthOff);const start=addD(first,-((first.getDay())));
+  title=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  body=`<div class="mgrid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="mh">${d}</div>`).join('')}${[...Array(42)].map((_,i)=>{const d=addD(start,i),ds=ymd(d),items=monthItems(ds),out=d.getMonth()!==first.getMonth(),wk=d.getDay()===0||d.getDay()===6;
+   return `<div class="mc${out?' out':''}${wk?' we':''}${ds===today()?' td':''}" data-act="addmenu" data-d="${ds}"><button class="mn" data-act="openday" data-d="${ds}" aria-label="Open ${d.toDateString()}">${d.getDate()}</button>${narrow?(items.length?`<span class="mcount">${items.length}</span>`:''):items.slice(0,3).map(ev).join('')+(items.length>3?`<button class="more" data-act="openday" data-d="${ds}">+${items.length-3} more</button>`:'')}</div>`}).join('')}</div>`}
+ else if(ttView==='week'){const mon=monday(weekOff),days=[...Array(7)].map((_,i)=>addD(mon,i));
+  title=`${days[0].toLocaleDateString(undefined,{day:'numeric',month:'short'})} – ${days[6].toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}`;
+  if(narrow){body=`<div class="dtabs">${days.map((d,i)=>`<button data-act="openday" data-d="${ymd(d)}">${DAYS[i]}<b>${d.getDate()}</b></button>`).join('')}</div><p class="cap" style="padding:0 16px 16px">Tap a day to see it hour by hour.</p>`}
+  else{const all=days.map(d=>dayBusy(d));const lo=Math.min(tm(p.wake),...all.flat().map(i=>i.start)),hi=Math.max(tm(p.sleep),...all.flat().map(i=>i.end));const H0=Math.floor(lo/60),H1=Math.min(24,Math.ceil(hi/60)),PX=46/60;
+   const blk=it=>{const top=(it.start-H0*60)*PX,h=Math.max(16,(it.end-it.start)*PX-2);const col=it.kind==='session'||it.kind==='lecture'?it.color:null;
+    return `<div class="blk ${it.kind} ${it.status||''}" style="top:${top}px;height:${h}px;${col?'--c:'+col:''}"${it.kind==='session'?` data-act="sess" data-id="${it.id}" role="button" tabindex="0"`:it.kind==='lecture'?` data-act="edit-lecture" data-id="${it.id}" role="button" tabindex="0"`:''} title="${esc(it.title)} ${ft(it.start)}–${ft(it.end)}"><b>${esc(it.title)}</b>${h>30?`<small>${ft(it.start)}–${ft(it.end)}</small>`:''}</div>`};
+   body=`<div class="scroll"><div class="wk" style="min-width:760px"><div class="hd" style="border-left:0"></div>${days.map((d,i)=>`<div class="hd ${ymd(d)===today()?'today':''}"><button class="mn" data-act="openday" data-d="${ymd(d)}">${DAYS[i].toUpperCase()} <b>${d.getDate()}</b></button></div>`).join('')}
+   <div class="hrs">${[...Array(H1-H0)].map((_,i)=>`<div>${ft12((H0+i)*60)}</div>`).join('')}</div>
+   ${days.map((d,i)=>{const ds=ymd(d);return `<div class="col" style="height:${(H1-H0)*46}px">${ds===today()&&nowMin()>H0*60&&nowMin()<H1*60?`<div class="nowline" style="top:${(nowMin()-H0*60)*PX}px"></div>`:''}${all[i].map(blk).join('')}</div>`}).join('')}</div></div>`}}
+ else{const d=pd(dayDate),items=dayBusy(d);title=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  const due=S.tasks.filter(t=>t.due===dayDate&&t.status!=='done'),ex=S.courses.filter(c=>c.exam===dayDate);
+  body=`${due.length||ex.length?`<div class="row" style="padding:12px 22px;border-bottom:1px solid var(--line)">${ex.map(c=>ev({id:c.id,act:'edit-course',c:c.color,t:c.name,ty:'Exam',ex:1})).join('')}${due.map(t=>{const c=C(t.courseId);return ev({id:t.id,act:'edit-task',c:c?c.color:'#6b7280',t:t.title,ty:'Due'})}).join('')}</div>`:''}${items.length?items.map(i=>itemRow(i,{date:dayDate})).join(''):'<p class="muted" style="padding:22px">Nothing planned for this day.</p>'}`}
+ return `
+<style>.ttcard{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.tthd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.tthd .nav2{display:flex;align-items:center;gap:8px}.tthd .nav2 button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%}
+.tthd h2{font-size:18px}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.mh{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:center;padding:8px 0;border-bottom:1px solid var(--line);background:var(--soft)}
+.mc{min-height:104px;padding:6px 6px 8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.mc:nth-child(7n+7){border-right:0}.mc.we{background:color-mix(in srgb,var(--soft) 55%,var(--paper))}.mc.out .mn{color:color-mix(in srgb,var(--mute) 55%,transparent)}
+.mn{background:none;border:0;box-shadow:none;padding:0 4px;min-height:22px;font-size:12px;font-weight:500;color:var(--mute);align-self:flex-start;border-radius:999px}
+.mc.td .mn{background:var(--acc);color:#fff;min-width:24px;height:24px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.ev{display:block;width:100%;text-align:left;font-size:11px;font-weight:600;line-height:1.25;padding:3px 7px;min-height:0;border-radius:6px;background:color-mix(in srgb,var(--c) 16%,var(--paper));border:1px solid color-mix(in srgb,var(--c) 42%,transparent);box-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.ev{display:flex!important;justify-content:space-between;gap:6px;align-items:center}.ev .evn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev .evt{flex:none;font-weight:500;opacity:.65;font-size:10.5px}
+.row .ev{width:auto}.mc{cursor:pointer}.mc:hover{background:color-mix(in srgb,var(--soft) 70%,var(--paper))}.ev.done{opacity:.55;text-decoration:line-through}.ev.miss{opacity:.4}.ev.ex{background:var(--c);color:#fff;border-color:var(--c)}
+.more{background:none;border:0;box-shadow:none;min-height:0;padding:0 4px;font-size:11px;color:var(--mute);text-align:left}
+.mcount{font-size:11px;font-weight:600;color:var(--acc)}
+.wk{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr))}
+.wk .hd{padding:8px 6px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);text-align:center;background:var(--soft)}
+.wk .hd .mn{font-size:11px;font-weight:600;letter-spacing:.05em;color:var(--mute);align-self:center}.wk .hd .mn b{font-size:15px;color:var(--ink);margin-left:4px}
+.wk .hd.today{background:var(--accbg)}
+.wk .col{position:relative;border-left:1px solid var(--line);background-image:linear-gradient(var(--soft) 1px,transparent 1px);background-size:100% 46px}
+.wk .hrs div{height:46px;font-size:11px;color:var(--mute);text-align:right;padding-right:6px;transform:translateY(-7px)}
+.blk{position:absolute;left:3px;right:3px;border-radius:6px;padding:3px 6px;font-size:11px;line-height:1.2;overflow:hidden}
+.blk b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blk small{opacity:.8;font-size:10.5px}
+.blk.session{background:color-mix(in srgb,var(--c) 16%,var(--paper));border:1px solid color-mix(in srgb,var(--c) 42%,transparent);cursor:pointer}
+.blk.session.done{opacity:.55}.blk.session.missed{opacity:.4;text-decoration:line-through}
+.blk.lecture{background:color-mix(in srgb,var(--c) 85%,#000);color:#fff;cursor:pointer}
+.blk.prayer,.blk.meal,.blk.routine{background:var(--soft);color:var(--mute);border:1px dashed var(--line);font-size:10.5px}.blk.prayer b,.blk.meal b,.blk.routine b{font-weight:500}
+.nowline{position:absolute;left:0;right:0;height:2px;background:var(--warn);z-index:3}
+.dtabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:12px}
+.dtabs button{border-radius:12px;padding:6px 0;display:grid;font-size:12px;min-height:52px}.dtabs button b{font-size:18px}
+@media(max-width:760px){.mc{min-height:58px;padding:4px}.mh{font-size:10px}}</style>
+<div class="top"><div><h1>Calendar</h1><p class="cap" style="margin:4px 0 0">Click any day to add something to it.</p></div>${tools}</div>
+<section class="ttcard"><div class="tthd"><div class="nav2"><button data-act="ttprev" aria-label="Previous">‹</button><button data-act="ttnext" aria-label="Next">›</button><div><h2>${title}</h2><span class="cap">${ttView==='month'?'tap a date to open the day':ttView==='week'?(p.mode==='hybrid'?'locked sessions stay put when you re-plan':'tap a block to edit it'):'hour by hour'}</span></div></div>
+<div class="seg">${[['month','Month'],['week','Week'],['day','Day']].map(([k,n])=>`<button data-act="ttview" data-k="${k}" class="${ttView===k?'on':''}">${n}</button>`).join('')}</div></div>
+${body}</section>`};
+V.tasks=()=>{const list=S.tasks.filter(t=>taskFilter==='all'||(taskFilter==='open'?t.status!=='done':t.status===taskFilter)).sort((a,b)=>(a.status==='done')-(b.status==='done')||(a.due||'9').localeCompare(b.due||'9')||b.priority-a.priority);
+ const cnt=k=>S.tasks.filter(t=>k==='open'?t.status!=='done':t.status===k).length;
+ return `
+<style>.tk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;padding:16px 18px;border-top:1px solid var(--line)}
+.tk:first-child{border-top:0}.tk h3{font-size:20px}.tk.done h3{text-decoration:line-through;color:var(--mute)}
+.tk .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.prog{height:5px;background:var(--soft);border-radius:9px;margin-top:9px;max-width:280px}.prog div{height:100%;background:var(--acc2);border-radius:9px}
+.chk{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);padding:0;min-height:0;display:grid;place-items:center;margin-top:2px}
+.chk.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.subs{margin-top:8px;display:grid;gap:4px;font-size:14px}.subs label{display:flex;gap:8px;align-items:center}
+@media(max-width:600px){.tk{grid-template-columns:auto minmax(0,1fr)}.tk .acts{grid-column:2}}</style>
+<div class="top"><div><p class="cap">${cnt('open')} open · ${cnt('done')} finished</p><h1>Tasks</h1></div><div class="row"><button class="pri" data-act="quick-task">Add a task</button></div></div>
+<div class="seg" style="margin-bottom:16px">${[['open','Open'],['todo','To do'],['doing','In progress'],['done','Completed'],['all','All']].map(([k,n])=>`<button data-act="tfilter" data-k="${k}" class="${taskFilter===k?'on':''}">${n}</button>`).join('')}</div>
+<section class="card" style="padding:0">${list.length?list.map(t=>{const c=C(t.courseId),dd=t.due?daysBetween(today(),t.due):null,pct=Math.min(100,(+t.spent||0)/(+t.est||1)*100),planned=S.sessions.filter(s=>s.taskId===t.id&&s.status==='planned').length;
+ return `<div class="tk ${t.status==='done'?'done':''}"><button class="chk ${t.status==='done'?'on':''}" data-act="tdone" data-id="${t.id}" aria-label="Mark complete">${t.status==='done'?'✓':''}</button>
+ <div><h3>${esc(t.title)}</h3><div class="meta"><span class="pill"><span class="dot" style="--c:${c?c.color:'var(--mute)'}"></span>${c?esc(c.name):'Personal'}</span><span class="pill">${esc(t.cat||'Task')}</span>${t.due?`<span class="pill" style="${dd!==null&&dd<=2&&t.status!=='done'?'color:var(--warn)':''}">due ${pd(t.due).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}</span>`:''}<span class="pill">${['','Low','Medium','High'][t.priority]||'Medium'} priority</span><span class="pill">${status(t)}</span></div>
+ ${t.desc?`<p class="muted" style="margin:8px 0 0">${esc(t.desc)}</p>`:''}
+ ${t.subtasks&&t.subtasks.length?`<div class="subs">${t.subtasks.map((s,i)=>`<label><input type="checkbox" data-act="sub" data-id="${t.id}" data-i="${i}"${s.done?' checked':''}>${esc(s.t)}</label>`).join('')}</div>`:''}
+ <div class="prog"><div style="width:${pct}%"></div></div><small class="muted">${hrs((+t.spent||0)*60)} of ${hrs((+t.est||1)*60)} done${planned?` · ${planned} session${planned>1?'s':''} planned`:''}</small></div>
+ <div class="row acts">${t.status!=='done'?`<button class="sm grn" data-act="plan-task" data-id="${t.id}">Plan it</button><button class="sm" data-act="focus-task" data-id="${t.id}">Focus</button>`:''}<button class="sm ghost" data-act="edit-task" data-id="${t.id}">Edit</button></div></div>`}).join(''):'<p class="muted" style="padding:20px">No tasks here. Add an assignment, a reading or an exam to prepare for.</p>'}</section>
+<p class="cap" style="margin-top:12px">“Plan it” splits the remaining hours into sessions before the deadline and locks them into your week.</p>`};
+const status=t=>t.status==='done'?'Completed':t.status==='doing'?'In progress':'To do';
+
+/* focus */
+const MODES={pomodoro:{n:'Pomodoro',f:25,b:5},extended:{n:'Extended',f:50,b:10},deep:{n:'Deep work',f:90,b:15},custom:{n:'Custom',f:40,b:8}};
+let F={mode:'pomodoro',f:25,b:5,phase:'focus',left:25*60,running:false,end:0,courseId:'',taskId:'',focused:0,startedAt:null,cycles:0,full:false};
+let tick=null;
+V.focus=()=>{const m=Math.floor(F.left/60),s=F.left%60,tot=(F.phase==='focus'?F.f:F.b)*60,pct=1-F.left/tot,c=C(F.courseId),t=T(F.taskId);
+ const hist=S.focus.slice().sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)).slice(0,8);
+ return `
+<style>.fz{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.dial{display:grid;place-items:center;padding:30px 20px}
+.dial svg{width:min(320px,74vw);height:auto}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.055)}24%{transform:scale(1)}36%{transform:scale(1.035)}52%{transform:scale(1)}}
+@keyframes glow{0%,100%{opacity:.0}12%{opacity:.35}36%{opacity:.22}60%{opacity:0}}
+.heart{position:relative;display:grid;place-items:center}.heart.on{animation:beat 1.1s ease-in-out infinite}
+.heart .halo{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,var(--hc,#c0566e) 0,transparent 70%);opacity:0;pointer-events:none}.heart.on .halo{animation:glow 1.1s ease-in-out infinite}
+.dial .tm{font-size:clamp(56px,11vw,80px);line-height:1;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.full{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;text-align:center;padding:20px}
+@media(max-width:860px){.fz{grid-template-columns:1fr}}</style>
+<div class="top"><div><p class="cap">${F.phase==='focus'?'focus':'break'} · ${MODES[F.mode].n.toLowerCase()} ${F.f}/${F.b}</p><h1>Focus</h1></div></div>
+<div class="fz">
+ <section class="card dial paperbg" id="dialCard">
+  <div class="heart${F.running&&F.phase==='focus'?' on':''}" style="--hc:${c?c.color:'#c0566e'}"><span class="halo"></span>
+   <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="var(--paper)" stroke="var(--line)" stroke-width="2"/><circle id="ring" cx="100" cy="100" r="88" fill="none" stroke="${F.phase==='focus'?(c?c.color:'var(--acc)'):'var(--acc2)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${2*Math.PI*88}" stroke-dashoffset="${2*Math.PI*88*(1-pct)}" transform="rotate(-90 100 100)"/></svg>
+   <div style="position:absolute;text-align:center"><div class="tm" id="tm">${pad(m)}:${pad(s)}</div><div class="cap" id="tmsub">${F.phase==='focus'?(c?esc(c.name):'choose a course'):'stretch, water, eyes off the screen'}</div></div>
+  </div>
+  <div class="row" style="margin-top:20px;justify-content:center">
+   ${F.running?`<button class="pri" data-act="f-pause">Pause</button>`:`<button class="pri" data-act="f-start">${F.startedAt?'Resume':'Start'}</button>`}
+   <button data-act="f-end"${F.startedAt?'':' disabled'}>End and save</button><button class="ghost" data-act="f-reset">Reset</button><button class="ghost" data-act="f-full">Full screen</button>
+  </div>
+  ${t?`<p style="margin:16px 0 0;text-align:center">Working on <b>${esc(t.title)}</b></p>`:''}
+ </section>
+ <div class="grid">
+  <section class="card f"><h3>Set up</h3>
+   <div class="seg">${Object.entries(MODES).map(([k,v])=>`<button data-act="f-mode" data-k="${k}" class="${F.mode===k?'on':''}"${F.startedAt?' disabled':''}>${v.n}</button>`).join('')}</div>
+   ${F.mode==='custom'?`<div class="two"><label>Focus (min)<input type="number" id="cf" min="5" max="180" value="${F.f}"></label><label>Break (min)<input type="number" id="cb" min="1" max="60" value="${F.b}"></label></div>`:''}
+   <label>Course<select id="fcourse">${courseOpts(F.courseId,'No course')}</select></label>
+   <label>Task<select id="ftask"><option value="">No specific task</option>${S.tasks.filter(x=>x.status!=='done'&&(!F.courseId||x.courseId===F.courseId)).map(x=>`<option value="${x.id}"${x.id===F.taskId?' selected':''}>${esc(x.title)}</option>`).join('')}</select></label>
+  </section>
+  <section class="card"><h3>Recent sessions</h3><div class="lst" style="margin-top:8px">${hist.length?hist.map(h=>{const hc=C(h.courseId);return `<div><span class="dot" style="--c:${hc?hc.color:'var(--mute)'}"></span><span style="flex:1">${hc?esc(hc.name):'General'}<br><small class="muted">${pd(h.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})} · ${h.start} · ${MODES[h.mode]?MODES[h.mode].n:''}</small></span><b>${hrs(h.actual)}</b></div>`}).join(''):'<p class="muted">Your finished sessions will appear here.</p>'}</div></section>
+ </div>
+</div>
+${F.full?`<div class="full" id="fullv"><div><p class="cap">${F.phase==='focus'?(c?esc(c.name):'focus'):'break'}${t?' · '+esc(t.title):''}</p><div class="heart${F.running&&F.phase==='focus'?' on':''}"><div class="tm" id="tm2" style="font-size:clamp(90px,22vw,180px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums">${pad(m)}:${pad(s)}</div></div><div class="row" style="justify-content:center;margin-top:20px">${F.running?'<button class="pri" data-act="f-pause">Pause</button>':'<button class="pri" data-act="f-start">Resume</button>'}<button data-act="f-full">Leave full screen</button></div></div></div>`:''}`};
+function updTimer(){const m=Math.floor(F.left/60),s=F.left%60,txt=pad(m)+':'+pad(s);const a=$('#tm'),b=$('#tm2'),r=$('#ring');if(a)a.textContent=txt;if(b)b.textContent=txt;
+ if(r){const tot=(F.phase==='focus'?F.f:F.b)*60;r.setAttribute('stroke-dashoffset',2*Math.PI*88*(F.left/tot))}document.title=(F.running?txt+' · ':'')+'Study Planner'}
+function chime(){try{const ac=chime.ac||(chime.ac=new (window.AudioContext||window.webkitAudioContext)());[0,.25].forEach((d,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=i?880:660;g.gain.setValueAtTime(.0001,ac.currentTime+d);g.gain.exponentialRampToValueAtTime(.2,ac.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d+.6);o.connect(g).connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.7)})}catch(e){}}
+function runTick(){clearInterval(tick);tick=setInterval(()=>{if(!F.running)return;const left=Math.max(0,Math.round((F.end-Date.now())/1000));
+ if(F.phase==='focus')F.focused+=Math.max(0,F.left-left);F.left=left;
+ if(left<=0){chime();if(F.phase==='focus'){F.cycles++;F.phase='break';F.left=F.b*60;toast('Focus block done. Take a break.')}else{F.phase='focus';F.left=F.f*60;toast('Break over. Back to it.')}F.end=Date.now()+F.left*1000;render()}else updTimer()},500)}
+function endFocus(){const mins=Math.round(F.focused/60);if(mins>=1){const st=F.startedAt;S.focus.push({id:uid(),date:ymd(st),start:ft(st.getHours()*60+st.getMinutes()),courseId:F.courseId||null,taskId:F.taskId||null,mode:F.mode,planned:F.f*Math.max(1,F.cycles+(F.phase==='focus'?1:0)),actual:mins,completed:F.cycles>0});
+  const t=T(F.taskId);if(t){t.spent=Math.round(((+t.spent||0)+mins/60)*100)/100;if(t.status==='todo')t.status='doing'}
+  const ses=S.sessions.find(s=>s.date===today()&&s.status==='planned'&&(F.taskId?s.taskId===F.taskId:s.courseId===F.courseId)&&Math.abs(tm(s.start)-(st.getHours()*60+st.getMinutes()))<120);if(ses&&mins>=15)ses.status='done';
+  save();toast('Saved '+mins+' focused minutes.')}else toast('Session under a minute, not saved.');
+ F=Object.assign(F,{phase:'focus',left:F.f*60,running:false,startedAt:null,focused:0,cycles:0,full:false});clearInterval(tick);document.title='Study Planner'}
+
+/* courses */
+V.courses=()=>{const al=allocation(+S.profile.weeklyHours),mx=Math.max(1,...al.map(a=>a.h));const tw=S.courses.reduce((a,c)=>a+(+c.weight||0),0);
+ return `
+<style>.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+.cc h3{font-size:26px}.cc dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0;font-size:14px}.cc dt{color:var(--mute)}.cc dd{margin:0}
+.meter{display:flex;gap:3px}.meter i{flex:1;height:6px;border-radius:3px;background:var(--soft)}.meter i.on{background:var(--c)}
+.al{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px;gap:12px;align-items:center;padding:7px 0;font-size:14px}</style>
+<div class="top"><div><p class="cap">${S.courses.length} courses · weights add up to ${tw}%</p><h1>Courses</h1></div><button class="pri" data-act="add-course">Add a course</button></div>
+<section class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><div><h3>Where your ${S.profile.weeklyHours} hours go</h3><p class="muted" style="margin:4px 0 0">Weight, difficulty, confidence, deadlines and exam dates all count. Tune the mix on your profile.</p></div></div>
+ <div style="margin-top:12px">${al.map(a=>`<div class="al"><span>${esc(a.c.name)}</span><div style="height:12px;background:var(--soft);border-radius:9px"><div style="height:100%;width:${a.h/mx*100}%;background:${a.c.color};border-radius:9px"></div></div><b style="font-size:16px;font-weight:650">${a.h}h</b></div>`).join('')||'<p class="muted">Add courses to see the split.</p>'}</div></section>
+<div class="cgrid">${S.courses.map(c=>{const ex=c.exam?daysBetween(today(),c.exam):null;const open=S.tasks.filter(t=>t.courseId===c.id&&t.status!=='done').length;const lec=S.lectures.filter(l=>l.courseId===c.id).length;
+ return `<article class="card cc" style="--c:${c.color}"><p class="cap" style="margin:0"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c.color};margin-right:6px"></span>${esc(c.code||'course')}${c.credits?' · '+c.credits+' credits':''}</p><h3>${esc(c.name)}</h3>
+ <dl><dt>Weight</dt><dd>${c.weight}%</dd><dt>Difficulty</dt><dd><div class="meter">${[1,2,3,4,5].map(i=>`<i class="${i<=c.difficulty?'on':''}"></i>`).join('')}</div></dd><dt>Confidence</dt><dd><div class="meter">${[1,2,3,4,5].map(i=>`<i class="${i<=c.confidence?'on':''}"></i>`).join('')}</div></dd>
+ <dt>Exam</dt><dd>${c.exam?pd(c.exam).toLocaleDateString(undefined,{day:'numeric',month:'short'})+(ex>=0?` · ${ex} days`:' · past'):'not set'}</dd><dt>Lectures</dt><dd>${lec} a week</dd><dt>Open tasks</dt><dd>${open}</dd></dl>
+ <div class="row"><button class="sm" data-act="edit-course" data-id="${c.id}">Edit</button><button class="sm ghost" data-act="focus-course" data-id="${c.id}">Focus</button></div></article>`}).join('')}</div>`};
+
+/* analytics */
+V.analytics=()=>{const mon=monday(),wd=[...Array(7)].map((_,i)=>ymd(addD(mon,i)));
+ const per=S.courses.map(c=>({c,plan:S.sessions.filter(s=>wd.includes(s.date)&&s.courseId===c.id).reduce((a,s)=>a+tm(s.end)-tm(s.start),0),act:S.focus.filter(f=>wd.includes(f.date)&&f.courseId===c.id).reduce((a,f)=>a+f.actual,0)}));
+ const mx=Math.max(60,...per.map(p=>Math.max(p.plan,p.act)));
+ const last=[...Array(14)].map((_,i)=>{const d=addD(new Date(),i-13),ds=ymd(d);return{d,m:S.focus.filter(f=>f.date===ds).reduce((a,f)=>a+f.actual,0)}});const lm=Math.max(60,...last.map(x=>x.m));
+ const past=S.sessions.filter(s=>s.date<today()||(s.date===today()&&tm(s.end)<nowMin()));const done=past.filter(s=>s.status==='done').length,miss=past.filter(s=>s.status==='missed'||s.status==='planned').length;
+ const tdone=S.tasks.filter(t=>t.status==='done').length,st=stats(),tot=S.focus.reduce((a,f)=>a+f.actual,0);
+ return `
+<style>.agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pa{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;font-size:14px}
+.pa .bars div{height:9px;border-radius:9px;margin:3px 0}
+.days{display:flex;gap:6px;align-items:end;height:160px;margin-top:14px}.days div{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;height:100%;font-size:11px;color:var(--mute)}
+.days i{display:block;width:100%;background:var(--ink);border-radius:4px 4px 1px 1px;min-height:2px;opacity:.85}
+@media(max-width:860px){.agrid{grid-template-columns:1fr}}</style>
+<div class="top"><div><p class="cap">week of ${mon.toLocaleDateString(undefined,{day:'numeric',month:'long'})}</p><h1>Analytics</h1></div></div>
+<div class="akp" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;background:var(--paper);margin-bottom:18px">
+${[[hrs(st.week),'focused this week'],[hrs(tot),'focused all time'],[past.length?Math.round(done/past.length*100)+'%':'–','of past sessions done'],[S.tasks.length?Math.round(tdone/S.tasks.length*100)+'%':'–','of tasks completed']].map((k,i)=>`<div style="padding:16px 18px;${i?'border-left:1px solid var(--line)':''}"><b style="display:block;font-family:var(--serif);font-size:34px;font-weight:500;line-height:1.05">${k[0]}</b><span class="muted" style="font-size:13px">${k[1]}</span></div>`).join('')}</div>
+<div class="agrid">
+ <section class="card"><h3>Planned and actual, by course</h3><p class="cap" style="margin:2px 0 8px">one box per planned hour · filled as you study</p>
+  ${per.map(p=>`<div class="wkrow"><div class="row"><span>${esc(p.c.name)}</span><span class="muted">${Math.round(p.act/6)/10} of ${Math.round(p.plan/6)/10}h</span></div>${hb(p.act/60,p.plan/60)}</div>`).join('')||'<p class="muted">No courses yet.</p>'}</section>
+ <section class="card"><h3>Last 14 days</h3><p class="cap" style="margin:2px 0 0">${st.streak} day streak · best day ${hrs(Math.max(0,...last.map(x=>x.m)))}</p>
+  <div class="days">${last.map(x=>`<div title="${hrs(x.m)}"><i style="height:${x.m/lm*100}%;${ymd(x.d)===today()?'opacity:1;background:var(--acc)':''}"></i>${x.d.toLocaleDateString(undefined,{weekday:'narrow'})}</div>`).join('')}</div></section>
+ <section class="card"><h3>Sessions</h3><p style="font-size:15px">${done} done, ${miss} missed or not marked. ${miss?'Missed time goes back into the pool the next time you reschedule.':''}</p>${miss?'<button class="sm" data-act="review-missed">Review missed sessions</button>':''}</section>
+ <section class="card"><h3>Exams ahead</h3><div class="lst" style="margin-top:8px">${S.courses.filter(c=>c.exam&&c.exam>=today()).sort((a,b)=>a.exam.localeCompare(b.exam)).map(c=>{const dd=daysBetween(today(),c.exam);return `<div><span style="flex:1">${esc(c.name)}</span><b style="font-size:20px;font-weight:650">${dd}</b><small class="muted">day${dd===1?'':'s'}</small></div>`}).join('')||'<p class="muted">Add exam dates on the Courses page.</p>'}</div></section>
+ <section class="card"><h3>Weekly review</h3><p style="font-size:15px;margin-bottom:0">${weekly()}</p></section>
+</div>`};
+function weekly(){const mon=ymd(monday());const wk=S.focus.filter(f=>f.date>=mon);if(!wk.length)return 'No focus sessions logged yet this week. Start one from the Focus page and it will show up here.';
+ const by={};wk.forEach(f=>by[f.courseId]=(by[f.courseId]||0)+f.actual);const al=allocation(+S.profile.weeklyHours);
+ const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0],tc=C(top[0]);const behind=al.filter(a=>(by[a.c.id]||0)/60<a.h*.5).map(a=>a.c.name);
+ return `Most of your time went to ${tc?esc(tc.name):'general study'} (${hrs(top[1])}).${behind.length?' Behind on '+behind.slice(0,3).map(esc).join(', ')+'; regenerating the week will give them earlier slots.':' Every course is at least halfway to its target.'}`}
+
+/* profile */
+let profEdit=false;
+V.profile=()=>{const p=S.profile,f=p.factors;if(!profEdit){const rows=[['Email',p.email],['Country',p.country],['University',p.uni],['Programme',p.programme],['Year and semester',p.semester]];
+ const pref=[['Day','Up at '+ft12(tm(p.wake))+', asleep by '+ft12(tm(p.sleep))],['Study','About '+p.weeklyHours+' hours a week, '+p.sessionLen+'-minute sessions, best in the '+p.energy],['Study days',DAYS.filter((_,i)=>p.studyDays[i]).join(', ')||'none'],['Planning',{hybrid:'Plan it with me (hybrid)',auto:'Plan it for me (automatic)',manual:'I plan myself (manual)'}[p.mode]],['Prayer times',p.religion==='muslim'?'On, '+(p.prayer.city||'custom location'):'Off'],['Courses',S.courses.length+' courses, '+S.lectures.length+' classes a week']];
+ return `<style>.pv{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}.pvh{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.pvh h2{font-size:26px}
+ .dl{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:0;margin:14px 0 0}.dl dt,.dl dd{padding:10px 0;border-top:1px solid var(--line);margin:0;font-size:14px}.dl dt{color:var(--mute)}
+ @media(max-width:860px){.pv{grid-template-columns:1fr}}</style>
+ <div class="top"><h1>Profile</h1><div class="row"><button data-act="prof-edit">Edit profile</button><button class="ghost" data-act="signout">Sign out</button></div></div>
+ <div class="pv"><section class="card"><div class="pvh">${avatar('lg')}<div><h2>${esc(p.name||'Your name')}</h2><p class="muted" style="margin:2px 0 0">${esc([p.programme,p.uni].filter(Boolean).join(' · ')||'Add your university and programme')}</p></div></div>
+  <dl class="dl">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v||'—')}</dd>`).join('')}</dl></section>
+ <section class="card"><h3>Study preferences</h3><dl class="dl">${pref.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section></div>
+ <section class="card" style="margin-top:18px"><h3>Your data</h3><p class="muted">Saved under ${esc(p.email)}.</p>
+ <div class="row"><button class="sm" data-act="backup">Copy a backup</button><button class="sm" data-act="import">Restore a backup</button><button class="sm ghost" data-act="reset" style="color:var(--warn)">Erase everything</button></div></section>`}
+ return `
+<div class="top"><h1>Edit profile</h1><button class="ghost" data-act="prof-done">Cancel</button></div>
+<form id="profForm" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start">
+ <section class="card f"><h3>You</h3>
+  <div class="row" style="gap:16px">${avatar('lg')}<div class="row"><label class="btnf" style="cursor:pointer">${p.photo?'Change photo':'Add a photo'}<input type="file" id="photoIn" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>${p.photo?'<button type="button" class="sm ghost" data-act="rm-photo">Remove</button>':''}<small class="muted" style="width:100%">Shrunk to a small square, about 5 KB.</small></div></div>
+  <label>Name<input name="name" value="${esc(p.name)}"></label>
+  <div class="two"><label>Country${cb('country','country',p.country)}</label><label>University${cb('uni','uni',p.uni)}</label></div>
+  <div class="two"><label>Programme${cb('programme','prog',p.programme)}</label><label>Year and semester${cb('semester','sem',p.semester)}</label></div>
+  <div class="two"><label>Wake up<input type="time" name="wake" value="${p.wake}"></label><label>Sleep<input type="time" name="sleep" value="${p.sleep}"></label></div>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="meals"${p.meals?' checked':''}>Keep lunch (12:30) and dinner (19:00) free</label>
+ </section>
+ <section class="card f"><h3>Study rhythm</h3>
+  <div class="two"><label>Hours per week<input type="number" name="weeklyHours" min="1" max="80" value="${p.weeklyHours}"></label><label>Max per day<input type="number" name="dailyMax" min="1" max="12" value="${p.dailyMax}"></label></div>
+  <div class="three"><label>Session (min)<input type="number" name="sessionLen" min="25" max="120" step="5" value="${p.sessionLen}"></label><label>Break<input type="number" name="breakLen" min="5" max="45" step="5" value="${p.breakLen}"></label><label>In a row<input type="number" name="maxConsec" min="1" max="5" value="${p.maxConsec}"></label></div>
+  <div class="two"><label>Best energy<select name="energy">${['morning','afternoon','evening'].map(e=>'<option'+(p.energy===e?' selected':'')+'>'+e+'</option>').join('')}</select></label><label>Scheduling mode<select name="mode"><option value="hybrid"${p.mode==='hybrid'?' selected':''}>Hybrid (recommended)</option><option value="auto"${p.mode==='auto'?' selected':''}>Automatic</option><option value="manual"${p.mode==='manual'?' selected':''}>Manual</option></select></label></div>
+  <div class="row">${DAYS.map((d,i)=>'<label class="pill" style="cursor:pointer;color:var(--ink)"><input type="checkbox" name="sd'+i+'"'+(p.studyDays[i]?' checked':'')+'>'+d+'</label>').join('')}</div>
+ </section>
+ <section class="card f"><h3>What matters when planning</h3><p class="muted" style="margin:0;font-size:13.5px">How much each factor shifts hours between courses.</p>
+  ${[['weight','Course weight'],['difficulty','Difficulty'],['confidence','Low confidence'],['deadline','Upcoming deadlines'],['exam','Exam proximity']].map(([k,n])=>`<label>${n} <output id="o-${k}">${f[k]}</output><input type="range" name="f-${k}" min="0" max="50" value="${f[k]}" oninput="document.getElementById('o-${k}').textContent=this.value"></label>`).join('')}
+ </section>
+ <section class="card f"><h3>Prayer and routines</h3>
+  <label>Religious scheduling<select name="religion"><option value="none">Off</option><option value="muslim"${p.religion==='muslim'?' selected':''}>Muslim, five daily prayers</option><option value="custom"${p.religion==='custom'?' selected':''}>My own routines only</option></select></label>
+  <div class="two"><label>City${cb('city','city',p.prayer.city)}</label><label>Minutes per prayer<input type="number" name="buffer" min="5" max="60" value="${p.prayer.buffer}"></label></div>
+  <div class="two"><label>Latitude<input name="lat" inputmode="decimal" value="${p.prayer.lat}"></label><label>Longitude<input name="lng" inputmode="decimal" value="${p.prayer.lng}"></label></div>
+  <div class="two"><label>Method<select name="method">${Object.entries(METHODS).map(([k,v])=>`<option value="${k}"${p.prayer.method===k?' selected':''}>${v.n}</option>`).join('')}</select></label><label>Asr<select name="asr"><option value="standard">Standard (Shafi'i)</option><option value="hanafi"${p.prayer.asr==='hanafi'?' selected':''}>Hanafi</option></select></label></div>
+  ${p.religion==='muslim'?`<p class="muted" style="margin:0;font-size:13.5px">Today: ${(()=>{const t=prayerTimes(new Date(),p.prayer);return PRAYERS.map(n=>n+' '+ft(t[n])).join(' · ')})()}</p>`:''}
+  <div><div class="row" style="justify-content:space-between"><b>Routines</b><button type="button" class="sm" data-act="add-routine">Add</button></div>${S.routines.map(r=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${esc(r.label)}<br><small class="muted">${r.days.map(d=>DAYS[d]).join(', ')} · ${r.start}–${r.end}</small></span><button type="button" class="sm ghost" data-act="del-routine" data-id="${r.id}">Remove</button></div>`).join('')||'<p class="muted" style="margin:6px 0 0">Church, gym, work shifts, family time: anything the planner should keep free.</p>'}</div>
+ </section>
+ <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">Save preferences</button></div>
+</form>
+`};
+
+V.about=()=>`
+<style>.ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.ab dl{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:16px 0 0}.ab dt{color:var(--mute)}.ab dd{margin:0}
+@media(max-width:860px){.ab{grid-template-columns:1fr}}</style>
+${S.onboarded?'':pubNav('about')}<div class="top" style="margin-top:${S.onboarded?0:20}px"><div><h1>About this planner</h1></div></div>
+<div class="ab">
+ <section class="card"><div class="spiral" style="margin:-22px 0 10px"></div><h2>The developer</h2>
+  <p style="margin:10px 0 0">Designed and built by <b>Muhammad Amanullah Mansoor</b>, a web developer. Questions, bugs or ideas for the planner are welcome.</p>
+  <dl><dt>Email</dt><dd><a href="mailto:amanmansoor2006@gmail.com">amanmansoor2006@gmail.com</a></dd>
+  <dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/aman-mansoor-937570371" target="_blank" rel="noopener">linkedin.com/in/aman-mansoor-937570371</a></dd>
+  <dt>GitHub</dt><dd><a href="https://github.com/Heisamanullah" target="_blank" rel="noopener">github.com/Heisamanullah</a></dd></dl>
+ </section>
+ <section class="card"><h2>How it plans</h2>
+  <p style="margin:10px 0 0">Lectures, meals, prayers and your own routines are fixed. In the time that's left, each course gets hours according to its weight, how hard it is, how confident you feel, upcoming deadlines and how close the exam is. You can change how much each of those counts on your profile.</p>
+  <p>Sessions you lock or add yourself never move. When you miss one, rescheduling puts that time back into free slots later in the week.</p>
+ </section>
+</div>`;
+const BGS=[['white','#ffffff','White'],['black','#111111','Black'],['blue','#2456c4','Blue'],['green','#2d6a4f','Green'],['purple','#6b4fa3','Purple'],['beige','#d8c7a4','Beige']];
+function curBg(){let b=S.profile.bg;if(!b)try{b=localStorage.getItem('isp-bg')}catch(e){}return BGS.some(x=>x[0]===b)?b:'white'}
+function drawBg(){const b=curBg();document.documentElement.dataset.bg=b;const cur=BGS.find(x=>x[0]===b);document.querySelectorAll('[data-themebtn]').forEach(el=>el.innerHTML=`<span class="sw2" style="background:${cur[1]}"></span>${cur[2]} <span aria-hidden="true">▾</span>`);const m=$('#tmenu');if(m)m.innerHTML=BGS.map(([k,c,n])=>`<button data-act="setbg" data-k="${k}" class="${k===b?'on':''}"><span class="sw2" style="background:${c}"></span>${n}</button>`).join('')}
+/* ---------- render + routing ---------- */
+let forceRoute=null;
+function render(){let h=(location.hash||'').slice(1);if(forceRoute!==null){h=forceRoute;forceRoute=null}
+ if(h==='about')route='about';else if(h==='how'&&!S.onboarded)route='how';else if(!S.profile.email)route='signin';else if(!S.onboarded)route='setup';else route=VIEWS.some(v=>v[0]===h)?h:'home';
+ document.body.classList.toggle('pub',!S.onboarded);drawNav(S.onboarded?route:'');drawBg();const me=$('#me');if(me)me.innerHTML=avatar()+'<span>'+esc(S.profile.name||'Your profile')+'<small>'+esc(S.profile.semester||'add a photo')+'</small></span>';const mp=$('#mphoto');if(mp)mp.innerHTML=avatar();
+ document.querySelector('.side').style.display=S.onboarded?'':'none';document.querySelector('.app').style.gridTemplateColumns=S.onboarded?'':'1fr';$('#bnav').style.display=S.onboarded?'':'none';
+ const fv=document.activeElement&&document.activeElement.id;
+ $('#view').innerHTML=(DEMO?`<div class="demob"><span><b>Demo.</b> A sample student's planner. Click around; nothing is saved.</span><span class="row"><button data-act="demo-exit" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.35)">Exit demo</button><button data-act="demo-exit" data-go="1">Create my own</button></span></div>`:'')+V[route]();
+ if(fv&&document.getElementById(fv)&&fv!=='view')document.getElementById(fv).focus();
+ drawBg();if(route==='focus')updTimer()}
+window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+let mq=matchMedia('(max-width:760px)');mq.addEventListener&&mq.addEventListener('change',()=>{if(route==='timetable')render()});
+setInterval(()=>{if(route==='home'||route==='timetable')render()},60000);
+
+/* ---------- forms in sheets ---------- */
+function courseForm(c){c=c||{};return `<h2>${c.id?'Edit':'Add a'} <em>course</em></h2><form id="courseForm" class="f" style="margin-top:14px"><input type="hidden" name="id" value="${c.id||''}">
+ <div class="two"><label>Name<input name="name" required value="${esc(c.name||'')}" placeholder="Mathematics"></label><label>Code<input name="code" value="${esc(c.code||'')}" placeholder="MATH 201"></label></div>
+ <div class="three"><label>Credits<input type="number" name="credits" min="0" max="12" value="${c.credits??3}"></label><label>Weight %<input type="number" name="weight" min="0" max="100" value="${c.weight??20}"></label><label>Exam date<input type="date" name="exam" value="${c.exam||''}"></label></div>
+ <label>Difficulty: <output id="od">${DIFF[c.difficulty||3]}</output><input type="range" name="difficulty" min="1" max="5" value="${c.difficulty||3}" oninput="document.getElementById('od').textContent=['','Easy','Fair','Medium','Hard','Very hard'][this.value]"></label>
+ <label>How confident you feel: <output id="oc">${c.confidence||3}/5</output><input type="range" name="confidence" min="1" max="5" value="${c.confidence||3}" oninput="document.getElementById('oc').textContent=this.value+'/5'"></label>
+ <div class="row">${COLORS.map(col=>`<label style="cursor:pointer"><input type="radio" name="color" value="${col}" ${(c.color||COLORS[S.courses.length%COLORS.length])===col?'checked':''} style="position:absolute;opacity:0"><span class="sw" style="background:${col};outline:${(c.color||COLORS[S.courses.length%COLORS.length])===col?'2px solid var(--ink)':'0'};outline-offset:2px"></span></label>`).join('')}</div>
+ <div class="row"><button class="pri" type="submit">Save course</button><button type="button" class="ghost" data-act="close">Cancel</button>${c.id?`<button type="button" class="ghost" data-act="del-course" data-id="${c.id}" style="color:var(--warn);margin-left:auto">Delete</button>`:''}</div></form>`}
+function lectureForm(l){l=l||{};return `<h2>${l.id?'Edit':'Add a'} <em>lecture</em></h2><form id="lectureForm" class="f" style="margin-top:14px"><input type="hidden" name="id" value="${l.id||''}">
+ <label>Course${cb('course','course',(C(l.courseId)||{}).name||l.title||'','Type a course or pick one')}</label>
+ <div class="three"><label>Day<select name="day">${DAYL.map((d,i)=>`<option value="${i}"${l.day===i?' selected':''}>${d}</option>`).join('')}</select></label><label>Start<input type="time" name="start" required value="${l.start||'08:00'}"></label><label>End<input type="time" name="end" required value="${l.end||'10:00'}"></label></div>
+ <div class="two"><label>Type<select name="type">${['Lecture','Lab','Tutorial','Seminar'].map(t=>`<option${l.type===t?' selected':''}>${t}</option>`).join('')}</select></label><label>Venue<input name="venue" value="${esc(l.venue||'')}"></label></div>
+ <div class="row"><button class="pri" type="submit">Save</button><button type="button" class="ghost" data-act="close">Cancel</button>${l.id?`<button type="button" class="ghost" data-act="del-lecture" data-id="${l.id}" style="color:var(--warn);margin-left:auto">Delete</button>`:''}</div></form>`}
+function taskForm(t){t=t||{priority:2,est:2,status:'todo',subtasks:[]};return `<h2>${t.id?'Edit':'New'} <em>task</em></h2><form id="taskForm" class="f" style="margin-top:14px"><input type="hidden" name="id" value="${t.id||''}">
+ <label>Title<input name="title" required value="${esc(t.title||'')}" placeholder="Problem set 4"></label>
+ <div class="two"><label>Course<select name="courseId">${courseOpts(t.courseId,'Personal / none')}</select></label><label>Category<select name="cat">${CATS.map(c=>`<option${t.cat===c?' selected':''}>${c}</option>`).join('')}</select></label></div>
+ <div class="three"><label>Due<input type="date" name="due" value="${t.due||''}"></label><label>Hours needed<input type="number" name="est" min=".5" max="200" step=".5" value="${t.est}"></label><label>Priority<select name="priority"><option value="1"${t.priority==1?' selected':''}>Low</option><option value="2"${t.priority==2?' selected':''}>Medium</option><option value="3"${t.priority==3?' selected':''}>High</option></select></label></div>
+ <div class="two"><label>Status<select name="status"><option value="todo"${t.status==='todo'?' selected':''}>To do</option><option value="doing"${t.status==='doing'?' selected':''}>In progress</option><option value="done"${t.status==='done'?' selected':''}>Completed</option></select></label><label>Hours spent<input type="number" name="spent" min="0" step=".25" value="${t.spent||0}"></label></div>
+ <label>Notes or links<textarea name="desc" rows="2">${esc(t.desc||'')}</textarea></label>
+ <label>Subtasks, one per line<textarea name="subs" rows="3">${esc((t.subtasks||[]).map(s=>s.t).join('\n'))}</textarea></label>
+ ${t.id?'':'<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="autoplan" checked>Plan sessions for it right away</label>'}
+ <div class="row"><button class="pri" type="submit">Save task</button><button type="button" class="ghost" data-act="close">Cancel</button>${t.id?`<button type="button" class="ghost" data-act="del-task" data-id="${t.id}" style="color:var(--warn);margin-left:auto">Delete</button>`:''}</div></form>`}
+function sessionSheet(s){const c=C(s.courseId),t=T(s.taskId),d=pd(s.date),len=tm(s.end)-tm(s.start);
+ const st={planned:'Planned',done:'Done',missed:'Missed'}[s.status]||s.status;
+ let info='';
+ if(t){const dd=t.due?daysBetween(today(),t.due):null,left=Math.max(0,(+t.est||1)-(+t.spent||0));
+  info=`<div class="info"><span class="lbl">The task</span><h3>${esc(t.title)}</h3>
+  <p class="muted" style="margin:4px 0 0">${esc(t.cat||'Task')}${t.due?' · due '+pd(t.due).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+(dd!==null?(dd<0?' (overdue)':dd===0?' (today)':dd===1?' (tomorrow)':' (in '+dd+' days)'):''):''} · ${['','Low','Medium','High'][t.priority]||'Medium'} priority</p>
+  ${t.desc?`<p style="margin:10px 0 0">${esc(t.desc)}</p>`:''}
+  <p style="margin:10px 0 2px;font-size:13px" class="muted">${Math.round((+t.spent||0)*10)/10} of ${t.est}h done · about ${Math.round(left*10)/10}h left · this session covers ${hrs(len)}</p>${hb(+t.spent||0,+t.est||1)}
+  ${t.subtasks&&t.subtasks.length?`<div class="subs" style="margin-top:10px">${t.subtasks.map((x,i)=>`<label><input type="checkbox" data-act="sub" data-id="${t.id}" data-i="${i}"${x.done?' checked':''}>${esc(x.t)}</label>`).join('')}</div>`:''}</div>`}
+ else if(c){const al=allocation(+S.profile.weeklyHours).find(a=>a.c.id===c.id),ex=c.exam?daysBetween(today(),c.exam):null,open=S.tasks.filter(x=>x.courseId===c.id&&x.status!=='done');
+  info=`<div class="info"><span class="lbl">${s.kind==='revision'?'Revision block':'Study block'}</span><h3>Why ${esc(c.name)} is here</h3>
+  <ul style="margin:8px 0 0;padding-left:18px">${[`It carries ${c.weight}% of your course weighting${c.credits?' ('+c.credits+' credits)':''}.`,`You rated it ${DIFF[c.difficulty].toLowerCase()} and your confidence ${c.confidence}/5.`,ex!==null&&ex>=0?`The exam is in ${ex} day${ex===1?'':'s'}${ex<=14?', so revision is stepped up':''}.`:'',al?`It gets about ${al.h}h of your ${S.profile.weeklyHours}h this week.`:''].filter(Boolean).map(x=>`<li>${x}</li>`).join('')}</ul>
+  ${open.length?`<p style="margin:12px 0 4px;font-weight:600;font-size:14px">Open work for this course</p>${open.slice(0,4).map(x=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px"><span>${esc(x.title)}</span><button class="sm ghost" data-act="link-task" data-id="${s.id}" data-t="${x.id}">Use this session for it</button></div>`).join('')}`:''}</div>`}
+ return `<p class="cap" style="margin:0">${d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})} · ${s.start}–${s.end} · ${st}${s.locked?' · locked':''}</p><h2 style="margin-top:4px">${esc(c?c.name:'Study session')}</h2>
+ ${info}
+ <div class="row" style="margin-top:16px"><button class="pri" data-act="s-focus" data-id="${s.id}">Start focusing</button><button data-act="s-done" data-id="${s.id}">I did this</button><button data-act="s-miss" data-id="${s.id}">I missed it</button><button data-act="s-lock" data-id="${s.id}">${s.locked?'Unlock':'Lock in place'}</button></div>
+ <details><summary>Move or change this session</summary><form id="sessForm" class="f" style="margin-top:12px"><input type="hidden" name="id" value="${s.id}">
+ <label>Date<input type="date" name="date" value="${s.date}"></label><div class="two"><label>Start<input type="time" name="start" value="${s.start}"></label><label>End<input type="time" name="end" value="${s.end}"></label></div>
+ <label>Course<select name="courseId">${courseOpts(s.courseId)}</select></label>
+ <div class="row"><button class="pri" type="submit">Save changes</button><button type="button" class="ghost" data-act="s-del" data-id="${s.id}" style="color:var(--warn);margin-left:auto">Delete session</button></div></form></details>`}
+function addMenu(ds){const d=pd(ds);return `<h2 style="font-size:19px">${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</h2><p class="muted" style="margin:2px 0 14px">Add to calendar</p>
+ <div class="amenu">${[['add-session','Study session'],['add-hw','Homework'],['add-assign','Assignment'],['add-exam','Exam'],['add-lecture','Class'],['add-routine','Routine']].map(([k,n])=>`<button data-act="${k}" data-d="${ds}">${n}<span aria-hidden="true">+</span></button>`).join('')}</div>
+ <div class="row" style="margin-top:14px;justify-content:space-between"><button class="ghost sm" data-act="openday" data-d="${ds}">Open this day</button><button class="ghost sm" data-act="generate">Let the planner fill free time</button></div>`}
+function examForm(ds){return `<h2>Add an exam</h2><form id="examForm" class="f" style="margin-top:14px"><label>Course${cb('course','course','','Type a course or pick one')}</label><label>Date<input type="date" name="date" required value="${ds||today()}"></label><p class="cap" style="margin:0;font-weight:400">Revision for this course increases as the date gets closer.</p><div class="row"><button class="pri" type="submit">Add exam</button><button type="button" class="ghost" data-act="close">Cancel</button></div></form>`}
+function routineForm(){return `<h2>Add a <em>routine</em></h2><form id="routineForm" class="f" style="margin-top:14px"><label>Label<input name="label" required placeholder="Church, gym, work shift"></label>
+ <div class="two"><label>Start<input type="time" name="start" required value="17:00"></label><label>End<input type="time" name="end" required value="18:00"></label></div>
+ <div class="row">${DAYS.map((d,i)=>`<label class="pill" style="cursor:pointer;color:var(--ink)"><input type="checkbox" name="d${i}">${d}</label>`).join('')}</div>
+ <div class="row"><button class="pri" type="submit">Save</button><button type="button" class="ghost" data-act="close">Cancel</button></div></form>`}
+
+function rebalance(){const n=S.courses.length;if(!n)return;if(S.courses.every(c=>!c.weight||c.auto)){const w=Math.floor(100/n);S.courses.forEach((c,i)=>{c.weight=w+(i<100-w*n?1:0);c.auto=1})}}
+function fd(form){return Object.fromEntries(new FormData(form).entries())}
+document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const d=fd(f);const fid=f.getAttribute('id');
+ if(fid==='courseForm'){const o={name:d.name.trim(),code:d.code.trim(),credits:+d.credits||0,weight:+d.weight||0,exam:d.exam||'',difficulty:+d.difficulty,confidence:+d.confidence,color:d.color||COLORS[0]};
+  if(d.id)Object.assign(C(d.id),o,{auto:0});else{S.courses.push({id:uid(),...o,auto:o.weight?0:1});rebalance()}save();closeSheet();render();toast('Course saved')}
+ else if(fid==='lectureForm'){if(tm(d.end)<=tm(d.start))return toast('End must be after start');const nm=(d.course||'').trim();if(!nm)return toast('Add the course name');let cc=S.courses.find(x=>x.name.toLowerCase()===nm.toLowerCase());if(!cc){cc={id:uid(),name:nm,code:'',credits:3,weight:0,difficulty:3,confidence:3,exam:'',color:COLORS[S.courses.length%COLORS.length]};S.courses.push(cc);rebalance()}const o={courseId:cc.id,title:'',day:+d.day,start:d.start,end:d.end,type:d.type,venue:d.venue};
+  if(d.id)Object.assign(S.lectures.find(l=>l.id===d.id),o);else S.lectures.push({id:uid(),...o});save();closeSheet();render();toast('Lecture saved')}
+ else if(fid==='taskForm'){const subs=(d.subs||'').split('\n').map(s=>s.trim()).filter(Boolean);let t;
+  const o={title:d.title.trim(),courseId:d.courseId||'',cat:d.cat,due:d.due||'',est:+d.est||1,priority:+d.priority,status:d.status,spent:+d.spent||0,desc:d.desc};
+  if(d.id){t=T(d.id);const old=t.subtasks||[];Object.assign(t,o);t.subtasks=subs.map(s=>({t:s,done:(old.find(x=>x.t===s)||{}).done||false}))}else{t={id:uid(),created:today(),...o,subtasks:subs.map(s=>({t:s,done:false}))};S.tasks.push(t)}
+  let n=0;if(d.autoplan&&t.status!=='done')n=planTask(t);save();closeSheet();render();toast(n?`Task saved, ${n} session${n>1?'s':''} planned`:'Task saved')}
+ else if(fid==='sessForm'){const s=S.sessions.find(x=>x.id===d.id);if(tm(d.end)<=tm(d.start))return toast('End must be after start');Object.assign(s,{date:d.date,start:d.start,end:d.end,courseId:d.courseId,locked:true,manual:1});save();closeSheet();render();toast('Moved and locked')}
+ else if(fid==='routineForm'){const days=DAYS.map((_,i)=>d['d'+i]?i:-1).filter(i=>i>=0);if(!days.length)return toast('Pick at least one day');S.routines.push({id:uid(),label:d.label,start:d.start,end:d.end,days});save();closeSheet();render();toast('Routine added')}
+ else if(fid==='newSession'){if(!d.courseId)return toast('Add a course first');if(tm(d.end)<=tm(d.start))return toast('End must be after start');S.sessions.push({id:uid(),date:d.date,start:d.start,end:d.end,courseId:d.courseId,taskId:null,locked:true,status:'planned',kind:'study',manual:1});save();closeSheet();render();toast('Session added')}
+ else if(fid==='signinForm'){const em=(d.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Check your email address');try{sessionStorage.removeItem('isp2-out')}catch(x){}loadFor(em);save();location.hash='';render();toast(S.onboarded?'Welcome back':'Signed in as '+em)}
+ else if(fid==='wizForm'){const p=S.profile,st=S.setupStep||0;
+  if(st===0){['name','country','uni','programme','semester'].forEach(k=>p[k]=(d[k]||'').trim())}
+  if(st===2){S.courses.forEach(c=>{if(d['w_'+c.id]!==undefined){const w=+d['w_'+c.id]||0;if(w!==c.weight)c.auto=0;c.weight=w;c.difficulty=+d['d_'+c.id];c.confidence=+d['c_'+c.id];c.exam=d['e_'+c.id]||''}})}
+  if(st===3){p.wake=d.wake;p.sleep=d.sleep;p.meals=!!d.meals;p.religion=d.religion;Object.assign(p.prayer,{city:d.city||p.prayer.city,buffer:+d.buffer||20,lat:parseFloat(d.lat)||p.prayer.lat,lng:parseFloat(d.lng)||p.prayer.lng})}
+  if(st===4){p.mode=d.mode||'hybrid';['weeklyHours','sessionLen','breakLen'].forEach(k=>p[k]=+d[k]||p[k]);p.energy=d.energy;p.studyDays=DAYS.map((_,i)=>d['sd'+i]?1:0);
+   S.sessions=S.sessions.filter(x=>x.locked||x.manual||x.status!=='planned');if(p.mode!=='manual'){if(!S.courses.length){toast('Add at least one course first');S.setupStep=2;save();return render()}generate(0);if(di(new Date())>=3)generate(1)}}
+  if(st===5){S.onboarded=true;S.setupStep=0;save();location.hash='home';render();toast('Your planner is ready');return}
+  S.setupStep=st+1;save();render();scrollTo(0,0)}
+ else if(fid==='examForm'){const nm=(d.course||'').trim();if(!nm)return toast('Add the course name');let c=S.courses.find(x=>x.name.toLowerCase()===nm.toLowerCase());if(!c){c={id:uid(),name:nm,code:'',credits:3,weight:0,difficulty:3,confidence:3,exam:'',color:COLORS[S.courses.length%COLORS.length]};S.courses.push(c);rebalance()}c.exam=d.date;save();closeSheet();render();toast('Exam added')}
+ else if(fid==='exportForm'){doExport(d.range,d.fmt)}
+ else if(fid==='photoForm'){}
+ else if(fid==='importForm'){const rows=parseTT(d.txt);if(!rows.length)return toast('No rows found');sheet(reviewImport(rows))}
+ else if(fid==='restoreForm'){try{const o=JSON.parse(d.txt);if(!o||!Array.isArray(o.courses))throw 0;S=Object.assign(blank(),o);save();closeSheet();render();toast('Backup restored')}catch(x){toast('That does not look like a planner backup')}}
+ else if(fid==='setupForm'||fid==='profForm'){const p=S.profile;['name','uni','semester','country','programme','wake','sleep','energy','religion','mode'].forEach(k=>{if(d[k]!==undefined)p[k]=d[k].trim?d[k].trim():d[k]});
+  ['weeklyHours','sessionLen','breakLen','maxConsec','dailyMax'].forEach(k=>{if(d[k]!==undefined)p[k]=+d[k]});p.studyDays=DAYS.map((_,i)=>d['sd'+i]?1:0);
+  if(fid==='profForm'){profEdit=false;p.meals=!!d.meals;['weight','difficulty','confidence','deadline','exam'].forEach(k=>p.factors[k]=+d['f-'+k]);Object.assign(p.prayer,{city:d.city,buffer:+d.buffer||20,lat:parseFloat(d.lat)||0,lng:parseFloat(d.lng)||0,method:d.method,asr:d.asr});save();toast('Preferences saved');render()}
+  else{if(!S.courses.length)return toast('Add at least one course first');S.onboarded=true;const r=generate(0);save();location.hash='home';render();toast(`Your week is ready: ${r.added} study sessions`)}}
+});
+function rangeDates(r){const s0=new Date();s0.setHours(0,0,0,0);let a,b;if(r==='week'){a=monday();b=addD(a,6)}else if(r==='month'){a=new Date(s0.getFullYear(),s0.getMonth(),1);b=new Date(s0.getFullYear(),s0.getMonth()+1,0)}else{a=monday();b=addD(a,16*7-1)}return[a,b]}
+function exportRows(a,b){const rows=[];for(let d=new Date(a);d<=b;d=addD(d,1)){const ds=ymd(d),dI=di(d);
+  S.lectures.filter(l=>l.day===dI).forEach(l=>{const c=C(l.courseId);rows.push({date:ds,start:l.start,end:l.end,type:l.type||'Lecture',title:c?c.name:l.title,course:c?c.name:'',details:l.venue||''})});
+  S.sessions.filter(x=>x.date===ds).forEach(x=>{const c=C(x.courseId),t=T(x.taskId);rows.push({date:ds,start:x.start,end:x.end,type:x.kind==='revision'?'Revision':'Study session',title:(c?c.name:'Study')+(t?': '+t.title:''),course:c?c.name:'',details:x.status})});
+  S.tasks.filter(t=>t.due===ds).forEach(t=>{const c=C(t.courseId);rows.push({date:ds,start:'',end:'',type:'Deadline',title:t.title,course:c?c.name:'',details:t.cat||''})});
+  S.courses.filter(c=>c.exam===ds).forEach(c=>rows.push({date:ds,start:'',end:'',type:'Exam',title:c.name+' exam',course:c.name,details:''}))}
+ return rows.sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start))}
+function toICS(a,b){const e=x=>String(x||'').replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');const dt=(ds,t)=>ds.replace(/-/g,'')+'T'+t.replace(':','')+'00';const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Study Planner//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Study Planner'];const ev=(o)=>{L.push('BEGIN:VEVENT','UID:'+uid()+'@studyplanner','DTSTAMP:'+stamp);Object.entries(o).forEach(([k,v])=>v&&L.push(k+':'+v));L.push('END:VEVENT')};
+ S.lectures.forEach(l=>{const c=C(l.courseId);let d=new Date(a);while(di(d)!==l.day)d=addD(d,1);if(d>b)return;ev({SUMMARY:e((c?c.name:l.title)+' ('+(l.type||'Lecture')+')'),LOCATION:e(l.venue),DTSTART:dt(ymd(d),l.start),DTEND:dt(ymd(d),l.end),RRULE:'FREQ=WEEKLY;UNTIL='+ymd(b).replace(/-/g,'')+'T235959'})});
+ S.sessions.filter(x=>x.date>=ymd(a)&&x.date<=ymd(b)).forEach(x=>{const c=C(x.courseId),t=T(x.taskId);ev({SUMMARY:e('Study: '+(c?c.name:'')+(t?' - '+t.title:'')),DTSTART:dt(x.date,x.start),DTEND:dt(x.date,x.end),DESCRIPTION:e(t&&t.desc)})});
+ S.tasks.filter(t=>t.due&&t.due>=ymd(a)&&t.due<=ymd(b)).forEach(t=>{const c=C(t.courseId);ev({SUMMARY:e('Due: '+t.title+(c?' ('+c.name+')':'')),'DTSTART;VALUE=DATE':t.due.replace(/-/g,''),DESCRIPTION:e(t.desc)})});
+ S.courses.filter(c=>c.exam&&c.exam>=ymd(a)&&c.exam<=ymd(b)).forEach(c=>ev({SUMMARY:e('Exam: '+c.name),'DTSTART;VALUE=DATE':c.exam.replace(/-/g,'')}));
+ L.push('END:VCALENDAR');return L.join('\r\n')}
+async function saveFile(name,text,mime){let dl=null;try{if(window.claude&&claude.use)dl=await Promise.race([claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),2500))])}catch(e){}
+ if(dl){try{await dl.save({filename:name,data:text});toast('Saved '+name);return}catch(e){toast('Download was cancelled');return}}
+ try{const u=URL.createObjectURL(new Blob([text],{type:mime}));const el=document.createElement('a');el.href=u;el.download=name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Downloading '+name)}catch(e){sheet(`<h2>Copy your export</h2><textarea rows="10" readonly style="font-size:12px">${esc(text)}</textarea><div class="row" style="margin-top:10px"><button class="ghost" data-act="close">Close</button></div>`)}}
+function doExport(r,fmt){const[a,b]=rangeDates(r);closeSheet();const nm='study-timetable-'+ymd(a);
+ if(fmt==='csv'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=exportRows(a,b);saveFile(nm+'.csv',['Date,Start,End,Type,Title,Course,Details'].concat(rows.map(x=>[x.date,x.start,x.end,x.type,x.title,x.course,x.details].map(q).join(','))).join('\r\n'),'text/csv')}
+ else saveFile(nm+'.ics',toICS(a,b),'text/calendar')}
+function parseTT(txt){const map={mon:0,tue:1,wed:2,thu:3,fri:4,sat:5,sun:6};return (txt||'').split(/\n/).map(l=>l.split(/[,\t;]/).map(x=>x.trim())).filter(r=>r.length>=4).map(r=>{const day=map[(r[1]||'').slice(0,3).toLowerCase()];const t=x=>{const m=(x||'').match(/(\d{1,2})[:.]?(\d{2})?\s*(am|pm)?/i);if(!m)return null;let h=+m[1];const mm=+(m[2]||0);if(m[3]){if(/pm/i.test(m[3])&&h<12)h+=12;if(/am/i.test(m[3])&&h===12)h=0}return pad(h)+':'+pad(mm)};return{name:r[0],day,start:t(r[2]),end:t(r[3]),venue:r[4]||'',type:r[5]||'Lecture'}}).filter(r=>r.day!==undefined&&r.start&&r.end&&r.name&&!/^course$/i.test(r.name))}
+let pending=[];
+const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const el=document.createElement('script');el.src=src;el.onload=ok;el.onerror=()=>no(new Error('load'));document.head.appendChild(el)});
+const DMAP={mon:0,tue:1,wed:2,thu:3,fri:4,sat:5,sun:6};
+function cleanRows(arr){const t=x=>{const m=String(x||'').match(/(\d{1,2})[:.h]?(\d{2})?\s*(am|pm)?/i);if(!m)return null;let h=+m[1];const mm=+(m[2]||0);if(m[3]){if(/pm/i.test(m[3])&&h<12)h+=12;if(/am/i.test(m[3])&&h===12)h=0}return h<24&&mm<60?pad(h)+':'+pad(mm):null};
+ return(Array.isArray(arr)?arr:[]).map(r=>({name:String(r.course||r.name||'').trim().slice(0,80),day:DMAP[String(r.day||'').trim().slice(0,3).toLowerCase()],start:t(r.start),end:t(r.end),venue:String(r.venue||'').trim().slice(0,60),type:/lab/i.test(r.type)?'Lab':/tut/i.test(r.type)?'Tutorial':/sem/i.test(r.type)?'Seminar':'Lecture'})).filter(r=>r.name&&r.day!==undefined&&r.start&&r.end&&tm(r.end)>tm(r.start))}
+async function askClaude(text,img){let sm=null;try{if(window.claude&&claude.use)sm=await Promise.race([claude.use('sample'),new Promise(r=>setTimeout(()=>r(null),4000))])}catch(e){}
+ if(!sm)throw{code:'no_ai'};
+ const prompt='Extract every class from this university timetable'+(text?' (given below as text)':' (in the attached image)')+'. Return ONLY a JSON array, no prose. Each item: {"course": course name or code as written, "day": "Mon"|"Tue"|"Wed"|"Thu"|"Fri"|"Sat"|"Sun", "start": "HH:MM" 24-hour, "end": "HH:MM" 24-hour, "venue": room or "", "type": "Lecture"|"Lab"|"Tutorial"|"Seminar"}. One item per class meeting. If a class appears on two days, return two items.'+(text?'\n\nTIMETABLE:\n'+text.slice(0,12000):'');
+ const opts={modelTier:'default'};if(img)opts.images=[img];
+ let v;if(typeof sm.json==='function')v=await sm.json(prompt,opts);else{const r=await sm(prompt,opts);const m=(r.text||'').match(/\[[\s\S]*\]/);v=m?JSON.parse(m[0]):[]}
+ return cleanRows(Array.isArray(v)?v:(v&&v.classes)||[])}
+async function pdfToImage(file){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const doc=await L.getDocument({data:await file.arrayBuffer()}).promise,pg=await doc.getPage(1),vp=pg.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+ let text='';try{const tc=await pg.getTextContent();text=tc.items.map(i=>i.str).join(' ')}catch(e){}
+ return{blob:await new Promise(r=>cv.toBlob(r,'image/png')),text}}
+async function handleUpload(file){const n=file.name.toLowerCase();sheet('<h2>Reading your timetable…</h2><p class="muted">This can take up to half a minute for photos and PDFs.</p><div class="wzbar" style="margin-top:14px"><i class="busy" style="width:35%"></i></div>');
+ try{let rows=[];
+  if(/\.(csv|txt|tsv)$/.test(n)){const tx=await file.text();rows=parseTT(tx);if(!rows.length)rows=await askClaude(tx)}
+  else if(/\.(xlsx|xls)$/.test(n)){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await file.arrayBuffer());const csv=wb.SheetNames.map(x=>XLSX.utils.sheet_to_csv(wb.Sheets[x])).join('\n');rows=parseTT(csv);if(!rows.length)rows=await askClaude(csv)}
+  else if(/\.pdf$/.test(n)){const r=await pdfToImage(file);rows=await askClaude(null,r.blob)}
+  else if(/^image\//.test(file.type)){rows=await askClaude(null,file)}
+  else throw{code:'type'};
+  if(!rows.length)return sheet('<h2>No classes found</h2><p class="muted">The file didn\'t look like a timetable. Try a clearer photo, or type your classes in.</p><div class="row" style="margin-top:12px"><button class="pri" data-act="add-lecture">Type them in</button><button class="ghost" data-act="close">Close</button></div>');
+  sheet(reviewImport(rows))}
+ catch(e){const code=e&&e.code;sheet(`<h2>${code==='no_ai'?'Photos and PDFs can\'t be read here':code==='type'?'That file type isn\'t supported':'Couldn\'t read that file'}</h2><p class="muted">${code==='no_ai'?'Upload a CSV or Excel file instead, or type your classes in.':code==='type'?'Use a photo, PDF, Excel or CSV file.':'Try another file, or type your classes in.'}</p><div class="row" style="margin-top:12px"><button class="pri" data-act="add-lecture">Type them in</button><button class="ghost" data-act="close">Close</button></div>`)}}
+function reviewImport(rows){pending=rows;return `<h2>Check before adding</h2><p class="muted">${rows.length} classes found. Untick any that are wrong; you can edit the rest afterwards.</p><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr>${['Course','Day','Time','Venue'].map(h=>`<th style="text-align:left;padding:6px;border-bottom:1px solid var(--line)">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td style="padding:6px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-pi="${i}" checked>${esc(r.name)}</label></td><td>${DAYS[r.day]}</td><td>${r.start}–${r.end}</td><td>${esc(r.venue)}</td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:14px"><button class="pri" data-act="import-ok">Add all</button><button class="ghost" data-act="close">Cancel</button></div>`}
+
+/* ---------- sample ---------- */
+function loadSample(){S=blank();S.sample=true;S.onboarded=true;Object.assign(S.profile,{email:'demo',name:'Amina (demo)',country:'Ghana',uni:'University of Ghana',programme:'Computer Science',semester:'Year 2 · Semester 1',religion:'muslim'});
+ const ex=n=>ymd(addD(new Date(),n));
+ const cs=[['Mathematics','MATH 201',30,5,2,ex(18)],['Programming','CSC 205',25,4,3,ex(24)],['Computer Networks','CSC 221',20,3,3,ex(12)],['Database Systems','CSC 231',15,3,4,ex(30)],['Communication Skills','UGRC 210',10,1,4,'']];
+ cs.forEach((c,i)=>S.courses.push({id:'c'+i,name:c[0],code:c[1],credits:3,weight:c[2],difficulty:c[3],confidence:c[4],exam:c[5],color:COLORS[i]}));
+ [['c0',0,'08:00','10:00','JQB 23'],['c0',3,'10:00','12:00','JQB 23'],['c1',1,'08:00','10:00','CS Lab 1'],['c1',3,'14:00','16:00','CS Lab 1','Lab'],['c2',2,'10:00','12:00','N Block 4'],['c3',4,'08:00','10:00','LT 3'],['c4',1,'15:00','16:30','Great Hall']].forEach(l=>S.lectures.push({id:uid(),courseId:l[0],day:l[1],start:l[2],end:l[3],venue:l[4],type:l[5]||'Lecture'}));
+ S.routines.push({id:uid(),label:'Gym',start:'17:30',end:'18:30',days:[0,2,4]});
+ [['Problem set 4',`c0`,4,5,3,'Assignment','Ten questions on eigenvalues and diagonalisation. Show full working; submit as one PDF on the course page.'],['Linked lists lab report','c1',6,3,2,'Practical','Write up the singly and doubly linked list lab: code listing, test cases and a short note on time complexity.'],['Read chapter 5: routing','c2',2,2,2,'Reading','Distance-vector vs link-state routing, pages 210-248. Make notes on Dijkstra for the quiz.'],['ER diagram for group project','c3',8,4,2,'Group project','Library system: entities, relationships and cardinalities. Agree on the draft with the group by Thursday.'],['Presentation slides','c4',9,1.5,1,'Assignment','Five-minute talk on active listening. 6-8 slides, no more than 20 words per slide.']].forEach(t=>S.tasks.push({id:uid(),title:t[0],courseId:t[1],due:ex(t[2]),est:t[3],priority:t[4],cat:t[5],desc:t[6],status:'todo',spent:0,subtasks:[],created:today()}));
+ S.tasks[0].subtasks=[{t:'Questions 1–5',done:true},{t:'Questions 6–10',done:false},{t:'Check answers with study group',done:false}];S.tasks[0].status='doing';S.tasks[0].spent=1.5;
+
+ const wh=S.profile.weeklyHours;S.profile.weeklyHours=Math.round(wh*Math.min(.8,di(new Date())/7));freeSlots.all=1;if(S.profile.weeklyHours>0)generate(0,{all:1});freeSlots.all=0;const tdy=today(),nm=nowMin();S.sessions.forEach((x,i)=>{if(x.date<tdy||(x.date===tdy&&tm(x.end)<nm)){x.status=i%5===3?'missed':'done';if(x.status==='done')S.focus.push({id:uid(),sessionId:x.id,date:x.date,start:x.start,courseId:x.courseId,taskId:x.taskId,mode:'logged',planned:tm(x.end)-tm(x.start),actual:tm(x.end)-tm(x.start)-(i%3)*5,completed:true})}});S.profile.weeklyHours=wh;S.profile.studyDays[6]=1;generate(0);save()}
+
+/* ---------- clicks ---------- */
+document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&&!e.target.closest('#tmenu,[data-act=themes]'))tmn.hidden=true;const a=e.target.closest('[data-act]');if(!a)return;const id=a.dataset.id,k=a.dataset.act;
+ const R=()=>{save();render()};
+ switch(k){
+ case'setup':location.hash='setup';break;
+ case'addmenu':if(!S.courses.length&&!DEMO){}sheet(addMenu(a.dataset.d||today()));break;
+ case'add-hw':case'add-assign':sheet(taskForm({priority:2,est:2,status:'todo',subtasks:[],due:a.dataset.d||'',cat:k==='add-assign'?'Assignment':'Homework'}));break;
+ case'add-exam':sheet(examForm(a.dataset.d));break;
+ case'go':{const to=a.dataset.to||'';if(location.hash.slice(1)!==to)try{history.replaceState(null,'',to?'#'+to:location.pathname+location.search)}catch(x){}route=to;forceRoute=to;render();scrollTo(0,0);if(!to){const em=document.querySelector('#signinForm [name=email]');em&&em.focus()}break}
+ case'demo':DEMO=true;loadSample();location.hash='home';render();scrollTo(0,0);break;
+ case'demo-exit':{DEMO=false;S=blank();let c=null;try{c=localStorage.getItem('isp2-current')}catch(x){}if(c)loadFor(c);if(a.dataset.go&&!c){}}location.hash='';render();scrollTo(0,0);break;
+ case'prof-edit':profEdit=true;render();scrollTo(0,0);break;
+ case'prof-done':profEdit=false;render();break;
+ case'wzback':S.setupStep=Math.max(0,(S.setupStep||0)-1);save();render();scrollTo(0,0);break;
+ case'wzregen':S.sessions=S.sessions.filter(x=>x.locked||x.manual||x.status!=='planned');generate(0,{jitter:1});if(di(new Date())>=3)generate(1,{jitter:1});render();toast('Here is another arrangement');break;
+ case'signout':if(DEMO){DEMO=false;S=blank();location.hash='';render();break}try{localStorage.removeItem('isp2-current');sessionStorage.setItem('isp2-out','1')}catch(x){}S=blank();location.hash='';render();break;
+ case'cbopen':{const i=a.parentNode.querySelector('input');const box=a.parentNode.querySelector('.cbl');if(box.hidden){i.focus();cbShow(i,true)}else cbHide(i);break}
+ case'cbpick':cbSet(a.closest('.cb').querySelector('input'),a.textContent);break;
+ case'rm-photo':S.profile.photo='';save();render();break;
+ case'setbg':S.profile.bg=a.dataset.k;try{localStorage.setItem('isp-bg',a.dataset.k)}catch(x){}if(S.profile.email)save();drawBg();$('#tmenu').hidden=true;break;
+ case'themes':{const m=$('#tmenu');m.hidden=!m.hidden;if(!m.hidden){const r=a.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px'}break}
+ case'bgmenu':sheet('<h2>Page colour</h2><p class="muted">Pick the paper you like studying on.</p><div class="bgpick" data-bgpick style="margin:14px 0"></div><button class="ghost" data-act="close">Done</button>');drawBg();break;
+ case'sample':loadSample();location.hash='home';render();toast('Sample week loaded');break;
+ case'close':closeSheet();break;
+ case'add-course':sheet(courseForm());break;
+ case'edit-course':sheet(courseForm(C(id)));break;
+ case'del-course':S.courses=S.courses.filter(c=>c.id!==id);S.sessions=S.sessions.filter(s=>s.courseId!==id);S.lectures=S.lectures.filter(l=>l.courseId!==id);closeSheet();R();toast('Course deleted');break;
+ case'add-lecture':sheet(lectureForm(a.dataset.d?{day:di(pd(a.dataset.d))}:undefined));break;
+ case'edit-lecture':sheet(lectureForm(S.lectures.find(l=>l.id===id)));break;
+ case'del-lecture':S.lectures=S.lectures.filter(l=>l.id!==id);closeSheet();R();break;
+ case'add-routine':sheet(routineForm());break;
+ case'del-routine':S.routines=S.routines.filter(r=>r.id!==id);R();break;
+ case'quick-task':if(!S.onboarded)return;sheet(taskForm());break;
+ case'edit-task':sheet(taskForm(T(id)));break;
+ case'del-task':S.tasks=S.tasks.filter(t=>t.id!==id);S.sessions=S.sessions.filter(s=>!(s.taskId===id&&s.status==='planned'));closeSheet();R();toast('Task deleted');break;
+ case'tdone':{const t=T(id);t.status=t.status==='done'?'todo':'done';if(t.status==='done')S.sessions=S.sessions.filter(s=>!(s.taskId===id&&s.status==='planned'&&s.date>=today()));R();break}
+ case'sub':{const t=T(id);t.subtasks[+a.dataset.i].done=a.checked;if(t.status==='todo')t.status='doing';save();break}
+ case'plan-task':{const n=planTask(T(id));render();toast(n?`${n} session${n>1?'s':''} added before the deadline`:'No free time left before the deadline');break}
+ case'tfilter':taskFilter=a.dataset.k;render();break;
+ case'generate':case'reschedule':{closeSheet();if(S.profile.mode==='manual'){toast('Manual mode is on. Switch to hybrid on your profile to generate.');break}
+  S.sessions.forEach(s=>{if(s.status==='planned'&&!s.locked&&(s.date<today()||(s.date===today()&&tm(s.end)<nowMin())))s.status='missed'});
+  const r=generate(route==='timetable'?weekOff:0);render();toast(r.added?`${r.added} study sessions planned`:'No free time found this week');break}
+ case'review-missed':{const ms=S.sessions.filter(s=>s.status==='planned'&&(s.date<today()||(s.date===today()&&tm(s.end)<nowMin()-30))).slice(0,12);
+  sheet(`<h2>What <em>happened?</em></h2><p class="muted">Mark each past session. Missed time is planned again when you reschedule.</p>${ms.map(s=>{const c=C(s.courseId);return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><span class="dot" style="--c:${c?c.color:'var(--mute)'}"></span><span style="flex:1">${esc(c?c.name:'Study')}<br><small class="muted">${pd(s.date).toLocaleDateString(undefined,{weekday:'short'})} ${s.start}–${s.end}</small></span><button class="sm grn" data-act="s-done" data-id="${s.id}" data-keep="1">Did it</button><button class="sm" data-act="s-miss" data-id="${s.id}" data-keep="1">Missed</button></div>`}).join('')||'<p>All caught up.</p>'}<div class="row" style="margin-top:12px"><button class="pri" data-act="reschedule">Reschedule missed time</button><button class="ghost" data-act="close">Close</button></div>`);break}
+ case'sess':sheet(sessionSheet(S.sessions.find(s=>s.id===id)));break;
+ case's-lock':{const s=S.sessions.find(x=>x.id===id);s.locked=!s.locked;save();sheet(sessionSheet(s));render();break}
+ case's-done':case's-miss':{const s=S.sessions.find(x=>x.id===id);s.status=k==='s-done'?'done':'missed';
+  if(k==='s-done'&&!S.focus.some(f=>f.sessionId===id)){const m=tm(s.end)-tm(s.start);S.focus.push({id:uid(),sessionId:id,date:s.date,start:s.start,courseId:s.courseId,taskId:s.taskId,mode:'logged',planned:m,actual:m,completed:true});const t=T(s.taskId);if(t){t.spent=Math.round(((+t.spent||0)+m/60)*100)/100;if(t.status==='todo')t.status='doing'}}
+  save();render();if(a.dataset.keep){a.closest('.row').remove()}else closeSheet();break}
+ case's-del':S.sessions=S.sessions.filter(s=>s.id!==id);closeSheet();R();break;
+ case'sess-focus':{const s=S.sessions.find(x=>x.id===id);F.courseId=s.courseId;F.taskId=s.taskId||'';location.hash='focus';break}
+ case'link-task':{const x=S.sessions.find(q=>q.id===id);x.taskId=a.dataset.t;x.kind='task';save();sheet(sessionSheet(x));render();toast('Session linked to the task');break}
+ case's-focus':{const s=S.sessions.find(x=>x.id===id);F.courseId=s.courseId;F.taskId=s.taskId||'';closeSheet();location.hash='focus';break}
+ case'add-session':{if(!S.courses.length)return toast('Add a course first');const d=a.dataset.d||ymd(addD(monday(weekOff),Math.max(0,weekOff===0?di(new Date()):0)));
+  sheet(`<h2>Add a <em>study session</em></h2><form id="newSession" class="f" style="margin-top:14px"><label>Course<select name="courseId">${courseOpts()}</select></label><div class="three"><label>Date<input type="date" name="date" value="${d}"></label><label>Start<input type="time" name="start" value="16:00"></label><label>End<input type="time" name="end" value="17:00"></label></div><p class="cap" style="margin:0">Sessions you add yourself are locked, so regenerating never moves them.</p><div class="row"><button class="pri" type="submit">Add</button><button type="button" class="ghost" data-act="close">Cancel</button></div></form>`);break}
+ case'ttview':ttView=a.dataset.k;if(ttView==='day'&&!dayDate)dayDate=today();render();break;
+ case'ttprev':case'ttnext':{const n=k==='ttnext'?1:-1;if(ttView==='month')monthOff+=n;else if(ttView==='week')weekOff+=n;else dayDate=ymd(addD(pd(dayDate),n));render();break}
+ case'openday':dayDate=a.dataset.d;ttView='day';closeSheet();if(route!=='timetable')location.hash='timetable';else render();break;
+ case'export':sheet(`<h2>Export your timetable</h2><p class="muted" style="margin:6px 0 14px">Take your lectures, study sessions, deadlines and exams into Google Calendar, Apple Calendar, Outlook or Excel.</p>
+  <form id="exportForm" class="f"><label>What to include<select name="range"><option value="week">This week</option><option value="month">This month</option><option value="sem" selected>The next 16 weeks (whole semester)</option></select></label>
+  <fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px"><legend class="muted" style="font-size:13px;margin-bottom:4px">Format</legend>
+  <label class="opt"><input type="radio" name="fmt" value="ics" checked><span><b>Calendar file (.ics)</b><br><small class="muted">Import into Google Calendar, Apple Calendar or Outlook. Lectures repeat every week.</small></span></label>
+  <label class="opt"><input type="radio" name="fmt" value="csv"><span><b>Spreadsheet (.csv)</b><br><small class="muted">Opens in Excel or Google Sheets, one row per class or session.</small></span></label></fieldset>
+  <div class="row"><button class="pri" type="submit">Download</button><button type="button" class="ghost" data-act="close">Cancel</button></div></form>`);break;
+ case'wk':weekOff=+a.dataset.n===0?0:weekOff+(+a.dataset.n);render();break;
+ case'selday':selDay=+a.dataset.n;render();break;
+ case'go-focus':location.hash='focus';break;
+ case'focus-task':{const t=T(id);F.taskId=id;F.courseId=t.courseId||'';location.hash='focus';break}
+ case'focus-course':F.courseId=id;F.taskId='';location.hash='focus';break;
+ case'f-mode':{const m=MODES[a.dataset.k];F.mode=a.dataset.k;F.f=m.f;F.b=m.b;F.phase='focus';F.left=F.f*60;render();break}
+ case'f-start':{const cf=$('#cf'),cb=$('#cb');if(F.mode==='custom'&&!F.startedAt&&cf){F.f=Math.max(1,+cf.value||40);F.b=Math.max(1,+cb.value||8);F.left=F.f*60}
+  if(!F.startedAt)F.startedAt=new Date();F.running=true;F.end=Date.now()+F.left*1000;runTick();chime.ac||chime();render();break}
+ case'f-pause':F.running=false;render();break;
+ case'f-end':endFocus();render();break;
+ case'f-reset':F.running=false;F.startedAt=null;F.focused=0;F.cycles=0;F.phase='focus';F.left=F.f*60;clearInterval(tick);document.title='Study Planner';render();break;
+ case'f-full':F.full=!F.full;try{if(F.full)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});else document.fullscreenElement&&document.exitFullscreen()}catch(x){}render();break;
+ case'import-lectures':sheet(`<h2>Paste <em>your timetable</em></h2><p class="muted">One line per class: course, day, start, end, venue (optional), type (optional). Copy straight from Excel, Google Sheets or a CSV file.</p><form id="importForm" class="f"><textarea name="txt" rows="7" placeholder="Mathematics, Mon, 08:00, 10:00, JQB 23&#10;Programming, Tue, 8am, 10am, CS Lab 1, Lab"></textarea><div class="row"><button class="pri" type="submit">Read it</button><button type="button" class="ghost" data-act="close">Cancel</button></div></form>`);break;
+ case'import-ok':{const keep=[...document.querySelectorAll('[data-pi]')].filter(x=>x.checked).map(x=>+x.dataset.pi);pending=pending.filter((_,i)=>!document.querySelector('[data-pi]')||keep.includes(i));pending.forEach(r=>{let c=S.courses.find(x=>x.name.toLowerCase()===r.name.toLowerCase());if(!c){c={id:uid(),name:r.name,code:'',credits:3,weight:0,difficulty:3,confidence:3,exam:'',color:COLORS[S.courses.length%COLORS.length]};S.courses.push(c)}S.lectures.push({id:uid(),courseId:c.id,day:r.day,start:r.start,end:r.end,venue:r.venue,type:r.type})});rebalance();pending=[];closeSheet();R();toast('Timetable added');break}
+ case'backup':{const txt=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Backup copied. Paste it somewhere safe.')).catch(()=>sheet(`<h2>Your <em>backup</em></h2><p class="muted">Select all and copy.</p><textarea rows="8" readonly style="font-size:12px">${esc(txt)}</textarea><div class="row" style="margin-top:10px"><button class="ghost" data-act="close">Close</button></div>`));break}
+ case'import':sheet(`<h2>Restore <em>a backup</em></h2><p class="muted">This replaces everything currently in your planner.</p><form id="restoreForm" class="f"><textarea name="txt" rows="7"></textarea><div class="row"><button class="pri" type="submit">Restore</button><button type="button" class="ghost" data-act="close">Cancel</button></div></form>`);break;
+ case'clear-sample':case'reset':sheet(`<h2>${k==='reset'?'Erase <em>everything?</em>':'Start <em>fresh?</em>'}</h2><p class="muted">Your courses, lectures, tasks, sessions and focus history will be removed. This can't be undone.</p><div class="row"><button class="pri" data-act="really-reset" style="background:var(--warn);border-color:var(--warn)">Yes, erase it</button><button class="ghost" data-act="close">Keep it</button></div>`);break;
+ case'really-reset':{const em=S.profile.email;S=blank();S.profile.email=em;save();closeSheet();location.hash='';render();toast('Planner cleared');break}
+ }});
+document.addEventListener('input',e=>{const n=e.target.name;if(e.target.dataset&&e.target.dataset.cb&&e.isTrusted)cbShow(e.target);if(n==='city'){const k=Object.keys(CITIES).find(c=>c.toLowerCase()===e.target.value.trim().toLowerCase());if(k){const f=e.target.form;f.lat.value=CITIES[k][0];f.lng.value=CITIES[k][1];toast('Location set to '+k)}}});
+document.addEventListener('change',e=>{if(e.target.id==='ttFile'){const f=e.target.files&&e.target.files[0];e.target.value='';if(f)handleUpload(f);return}if(e.target.id==='photoIn'){const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type))return toast('Pick an image file');const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const z=128,cv=document.createElement('canvas');cv.width=cv.height=z;const m=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(u);let q=.82,out=cv.toDataURL('image/jpeg',q);while(out.length>12000&&q>.4){q-=.1;out=cv.toDataURL('image/jpeg',q)}S.profile.photo=out;save();render();toast('Photo saved ('+Math.round(out.length*.75/1024)+' KB)')};im.onerror=()=>toast('Could not read that image');im.src=u;return}if(e.target.id==='fcourse'){F.courseId=e.target.value;F.taskId='';render()}else if(e.target.id==='ftask'){F.taskId=e.target.value;const t=T(F.taskId);if(t&&t.courseId)F.courseId=t.courseId;render()}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button][data-act]')){e.preventDefault();e.target.click()}});
+
+render();
+
+/* ---------- account storage ---------- */
+(async()=>{try{if(!window.claude||!claude.use)return;db=await claude.use('db');const user=await claude.use('user');if(!db||!user)return;const id=await user.id();if(!id)return;
+ dbDoc=db.doc('data/users/'+id+'/planner2');let out=false;try{out=!!sessionStorage.getItem('isp2-out')}catch(e){}const snap=await dbDoc.get();if(out&&!S.profile.email)return;
+ if(snap.exists){const r=JSON.parse(JSON.stringify(snap.data()||{}));const re=r.profile&&r.profile.email;
+  if(re&&(!S.profile.email||(S.profile.email===re&&(r.updatedAt||0)>(S.updatedAt||0)))){S=Object.assign(blank(),r);S.profile=Object.assign(blank().profile,r.profile);try{localStorage.setItem(KEY2+re,JSON.stringify(S));localStorage.setItem('isp2-current',re)}catch(e){}render()}
+  else if(S.profile.email&&(S.updatedAt||0)>(r.updatedAt||0))dbDoc.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}
+ else if(!(snap.metadata&&snap.metadata.fromCache)&&S.profile.email)dbDoc.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}})();
+}
+</script>
+</body>
+</html>

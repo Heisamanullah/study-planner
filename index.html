@@ -3,9 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dirasa</title>
-<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAMFBMVEUQLTwAAwMUM0MdVGvz9PUeaYcPJTJOZG8QKjgFUVeToacTOk0RMkF2h5BneoO7w8iJGdX7AAAAEHRSTlP9AP7+//yj/14G/xlM////E9MNWgAAAvlJREFUeNp1lE9oXFUUxn/v3JnMdJJOcy3VTmxeLq+tIUbTR4dxLSiI1cXQ0m7axdBFQQXb4kJdKCkIRQRpC7oIFAakXXQhUcH1FLuQQCCdYC1pGV5eiAHFzjhg02Yy97mYN38iejaH8517zrn33PMdR9ORzHsrZYbOvlmKbbULIL19OTXfHBt7bv2rT+/MVvqO7cvvJiYb0V9p9cr3Fz/rhGit9dX9UjjaMQ+eMJdyWmvtaCDzxnJryQOgporLX5S6EfMFXzo4YtSJEa21Rmt9QB0XE18GMYf927GjUqCHg5Af0Vqjc88rXxgQT/m3r2q0ni/swMHkh7VWu2Z/Svy609H8Y+bxtpOLdrcIdkaExSOj6Pm89Mp2VMrPD2uhOu7GDhvfTT1TnUYyl3p5JsOOTqbtWFkN779fj1PrfekG4GyPt8cQm+1XvQBgiCiuBjI3Ybv4q9+EQGDHSzRvqRd/e9Lw6gCNhZdWIuT8wuP6vQdGVgOkZgBE/f2+Eap2karNCoj7YQhgc6VqSNLJXlCAlLEby3GRK2lMOxHxuWFLILyuOi8O7m25tkxbHQ0ihEayvAWA+8ETwt/LLTXl2rg/UwaQYMVesXN8ufdaAKD8VFNhwGSOyWTm9WMiBhFfoJVdJUCCOXi6wAvWBuCgzm6kmnenHzruofvq4R7/6bUIcJzxBEiSTVfWD3ErG5wSN262TBhSGWZr14leAy/GpanOV3+WZ5272Qf8uTjRqDcAiA6uy7lVlODs40zV632ZyZ4SabIFMFRya/2fmTDi1GZaRBW+7p9H1uyoSn60uZlc81IXH/XPO2rk2wTZtTCQjSl3YLbcvb8MOblod0ssoR0c6+KRUZX8JL1nI2i6jcFMye/uoAdGcXCo0bkDyvf+kwa6kv8XcdJaawHOLB0P+1RzD7c/7pKzUvC7JOyRUwBOv5ycCTzPiOfZteLijYEFoE52F8BJf2ABwI23825QR4u7+NbNARalT/84vYTWtH945+Zs55X/t5b+AQ8R96eHTHVEAAAAAElFTkSuQmCC">
-<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAMFBMVEUQLTwAAwMUM0MdVGvz9PUeaYcPJTJOZG8QKjgFUVeToacTOk0RMkF2h5BneoO7w8iJGdX7AAAAEHRSTlP9AP7+//yj/14G/xlM////E9MNWgAAAvlJREFUeNp1lE9oXFUUxn/v3JnMdJJOcy3VTmxeLq+tIUbTR4dxLSiI1cXQ0m7axdBFQQXb4kJdKCkIRQRpC7oIFAakXXQhUcH1FLuQQCCdYC1pGV5eiAHFzjhg02Yy97mYN38iejaH8517zrn33PMdR9ORzHsrZYbOvlmKbbULIL19OTXfHBt7bv2rT+/MVvqO7cvvJiYb0V9p9cr3Fz/rhGit9dX9UjjaMQ+eMJdyWmvtaCDzxnJryQOgporLX5S6EfMFXzo4YtSJEa21Rmt9QB0XE18GMYf927GjUqCHg5Af0Vqjc88rXxgQT/m3r2q0ni/swMHkh7VWu2Z/Svy609H8Y+bxtpOLdrcIdkaExSOj6Pm89Mp2VMrPD2uhOu7GDhvfTT1TnUYyl3p5JsOOTqbtWFkN779fj1PrfekG4GyPt8cQm+1XvQBgiCiuBjI3Ybv4q9+EQGDHSzRvqRd/e9Lw6gCNhZdWIuT8wuP6vQdGVgOkZgBE/f2+Eap2karNCoj7YQhgc6VqSNLJXlCAlLEby3GRK2lMOxHxuWFLILyuOi8O7m25tkxbHQ0ihEayvAWA+8ETwt/LLTXl2rg/UwaQYMVesXN8ufdaAKD8VFNhwGSOyWTm9WMiBhFfoJVdJUCCOXi6wAvWBuCgzm6kmnenHzruofvq4R7/6bUIcJzxBEiSTVfWD3ErG5wSN262TBhSGWZr14leAy/GpanOV3+WZ5272Qf8uTjRqDcAiA6uy7lVlODs40zV632ZyZ4SabIFMFRya/2fmTDi1GZaRBW+7p9H1uyoSn60uZlc81IXH/XPO2rk2wTZtTCQjSl3YLbcvb8MOblod0ssoR0c6+KRUZX8JL1nI2i6jcFMye/uoAdGcXCo0bkDyvf+kwa6kv8XcdJaawHOLB0P+1RzD7c/7pKzUvC7JOyRUwBOv5ycCTzPiOfZteLijYEFoE52F8BJf2ABwI23825QR4u7+NbNARalT/84vYTWtH945+Zs55X/t5b+AQ8R96eHTHVEAAAAAElFTkSuQmCC">
+<title>Dirasa · Free Study Planner for University Students</title>
+<meta name="description" content="Dirasa is a free study planner for university students. Upload your timetable (photo, PDF or Excel) and it builds a weekly study plan around your classes, prayer times and weekly activities, with tasks, exam reminders and a focus timer.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://dirasa-app.vercel.app/">
+<meta name="theme-color" content="#102d3c">
+<meta name="application-name" content="Dirasa">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dirasa">
+<meta property="og:title" content="Dirasa · Free Study Planner for University Students">
+<meta property="og:description" content="Dirasa is a free study planner for university students. Upload your timetable (photo, PDF or Excel) and it builds a weekly study plan around your classes, prayer times and weekly activities, with tasks, exam reminders and a focus timer.">
+<meta property="og:url" content="https://dirasa-app.vercel.app/">
+<meta property="og:image" content="https://dirasa-app.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dirasa · Free Study Planner for University Students">
+<meta name="twitter:description" content="Dirasa is a free study planner for university students. Upload your timetable (photo, PDF or Excel) and it builds a weekly study plan around your classes, prayer times and weekly activities, with tasks, exam reminders and a focus timer.">
+<meta name="twitter:image" content="https://dirasa-app.vercel.app/og.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Dirasa","alternateName":["Dirasa Study Planner","دراسة"],"url":"https://dirasa-app.vercel.app/","description":"Dirasa is a free study planner for university students. Upload your timetable (photo, PDF or Excel) and it builds a weekly study plan around your classes, prayer times and weekly activities, with tasks, exam reminders and a focus timer.","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://dirasa-app.vercel.app/icon-512.png"}</script>
+<link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="claude:search" content="A study planner for university students that builds a weekly study timetable around lectures, prayer times and personal routines. Students add courses with weights, difficulty and exam dates, track assignments, run Pomodoro focus sessions and see study analytics. Paper-notebook look with serif headings and soft green accents; similar to a student planner, timetable generator or academic agenda.">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -25,7 +45,7 @@
    <a href="#about" class="cap" style="font-size:14px;margin-top:6px">About this planner</a>
   </div>
  </aside>
- <main id="view"><p class="cap">Opening your planner…</p></main>
+ <main id="view"><h1>Dirasa</h1><p>A free study planner for university students. Upload your timetable as a photo, PDF or Excel file and Dirasa builds a weekly study plan around your classes, prayer times and weekly activities like cooking or the gym. Add assignments and exams, rate your courses, and use the focus timer.</p><p class="cap">Opening your planner…</p></main>
 </div>
 <nav class="bnav" id="bnav"></nav>
 

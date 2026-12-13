@@ -158,3 +158,11 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 @media(max-width:860px){.akp{grid-template-columns:1fr 1fr!important}.akp>div:nth-child(3){border-left:0!important}.akp>div:nth-child(n+3){border-top:1px solid var(--line)}}
 .lst>div{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .lst>div:first-of-type{border-top:0}
+
+/* import review: one card per class on phones, so the full title shows */
+table.rv textarea{width:100%;font:inherit;line-height:1.35;padding:8px 10px;border-radius:10px}
+@media(max-width:640px){table.rv thead{display:none}table.rv,table.rv tbody{display:block}
+ table.rv tr{display:grid;grid-template-columns:30px 1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+ table.rv td{display:block;padding:0!important;min-width:0}table.rv td input,table.rv td select,table.rv td textarea{width:100%;min-width:0!important}
+ table.rv td:nth-child(1){grid-row:1/5;padding-top:10px!important}table.rv td:nth-child(2),table.rv td:nth-child(3){grid-column:2/4}
+ table.rv td:nth-child(4){grid-column:2}table.rv td:nth-child(7){grid-column:3;grid-row:3}table.rv td:nth-child(5){grid-column:2}table.rv td:nth-child(6){grid-column:3}}

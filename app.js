@@ -648,11 +648,39 @@ V.profile=()=>{const p=S.profile,f=p.factors;if(!profEdit){const rows=[['Email',
 `};
 
 function planAnim(){if(planAnim.on)return;planAnim.on=1;
- // iOS-style activity indicator: twelve spokes, each fading in turn
+ // Orbit loader: rings of coloured dots that ripple around the Dirasa mark, with small icons drifting in
  const el=document.createElement('div');el.className='planov';
- el.innerHTML=`<div class="pbox" role="status" aria-live="polite"><div class="ios-spin" aria-hidden="true">${[...Array(12)].map((_,i)=>`<i style="--r:${i*30}deg;--d:${(i-12)/12}s"></i>`).join('')}</div><p class="pstep">Building your timetable…</p></div>`;
+ el.innerHTML='<div class="pbox orb" role="status" aria-live="polite"><canvas class="orbit" width="200" height="200" aria-hidden="true"></canvas><p class="pstep">Building your timetable…</p></div>';
  document.body.appendChild(el);
- setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();planAnim.on=0;if(planAnim.q){const q=planAnim.q;planAnim.q=null;toast(q)}},250)},1600)}
+ const cv=el.querySelector('canvas'),still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now();
+ const msg=el.querySelector('.pstep'),say=['Reading your classes…','Weighing your courses…','Building your timetable…'];
+ const step=n=>{if(!el.isConnected)return;const t=(n-t0)/1000;orbitFrame(cv,still?.6:t);if(!still){const w=say[Math.min(2,Math.floor(t/.7))];if(msg.textContent!==w)msg.textContent=w;requestAnimationFrame(step)}};requestAnimationFrame(step);
+ setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();planAnim.on=0;if(planAnim.q){const q=planAnim.q;planAnim.q=null;toast(q)}},300)},2100)}
+const ORB_COL=[[42,155,197],[79,193,221],[43,179,163],[244,162,97],[86,113,127],[18,48,63],[42,155,197]];
+function orbCol(a){a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const f=a/(2*Math.PI)*6,i=Math.floor(f),k=f-i,c=ORB_COL[i],d=ORB_COL[i+1];return c.map((v,j)=>Math.round(v+(d[j]-v)*k))}
+function orbGlyph(x,kind){x.lineWidth=1.6;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#fff';x.fillStyle='#fff';x.beginPath();
+ if(kind===0){x.roundRect(-6,-5,12,11,2);x.moveTo(-6,-1.5);x.lineTo(6,-1.5);x.moveTo(-3,-7);x.lineTo(-3,-4);x.moveTo(3,-7);x.lineTo(3,-4)}
+ else if(kind===1){x.moveTo(0,-4);x.quadraticCurveTo(-3,-6,-7,-5);x.lineTo(-7,5);x.quadraticCurveTo(-3,4,0,6);x.quadraticCurveTo(3,4,7,5);x.lineTo(7,-5);x.quadraticCurveTo(3,-6,0,-4);x.lineTo(0,6)}
+ else if(kind===2){x.arc(0,0,6.2,0,7);x.moveTo(0,-3.6);x.lineTo(0,0);x.lineTo(2.8,1.8)}
+ else{x.moveTo(-5,0.5);x.lineTo(-1.5,4);x.lineTo(5.5,-3.5)}
+ x.stroke()}
+function orbitFrame(cv,t){const dpr=Math.min(3,window.devicePixelRatio||1),S=200;
+ if(cv.width!==S*dpr){cv.width=cv.height=S*dpr}
+ const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,S,S);const c=S/2;
+ const rot=t*.35,rings=[[50,26,1.7],[61,32,2.2],[72,38,2.7],[83,44,3.2]];
+ rings.forEach(([r,n,d],ri)=>{for(let i=0;i<n;i++){const a=i/n*2*Math.PI+(ri%2?Math.PI/n:0)+rot*(ri%2?1:.8);
+  const w=.5+.5*Math.sin(a*2-t*4.2+ri*.7),sz=d*(.55+.6*w),[R,G,B]=orbCol(a-rot*.5);
+  x.fillStyle=`rgba(${R},${G},${B},${.45+.55*w})`;x.beginPath();x.arc(c+Math.cos(a)*r,c+Math.sin(a)*r,sz,0,7);x.fill()}});
+ // centre mark
+ const im=orbitFrame.im||(orbitFrame.im=(()=>{const i=new Image();i.src=($('link[rel=icon]')||{}).href||'';return i})());
+ const b=1+.04*Math.sin(t*3),m=46*b;x.save();x.beginPath();x.roundRect(c-m/2,c-m/2,m,m,m*.24);x.clip();
+ if(im.complete&&im.naturalWidth)x.drawImage(im,c-m/2,c-m/2,m,m);else{x.fillStyle='#12303f';x.fill()}x.restore();
+ // icons drifting in from outside the ring
+ for(let k=0;k<4;k++){const p=((t+k*.55)%2.2)/2.2;if(p>.92)continue;const e=1-Math.pow(1-p,2),a=-Math.PI/3+k*1.7+Math.floor((t+k*.55)/2.2)*.9;
+  const r=90-44*e,sz=26*(1-.75*e),al=p<.12?p/.12:Math.max(0,1-(p-.55)/.37);if(al<=0)continue;const [R,G,B]=orbCol(a);
+  x.save();x.globalAlpha=al;x.translate(c+Math.cos(a)*r,c+Math.sin(a)*r);x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=6;x.shadowOffsetY=2;
+  const g=x.createLinearGradient(0,-sz/2,0,sz/2);g.addColorStop(0,`rgb(${Math.min(255,R+40)},${Math.min(255,G+40)},${Math.min(255,B+40)})`);g.addColorStop(1,`rgb(${R},${G},${B})`);
+  x.fillStyle=g;x.beginPath();x.roundRect(-sz/2,-sz/2,sz,sz,sz*.26);x.fill();x.shadowColor='transparent';x.scale(sz/22,sz/22);orbGlyph(x,k);x.restore()}}
 function keepNames(){document.querySelectorAll('.cname').forEach(i=>{const c=C(i.name.slice(2));if(c&&i.value.trim())c.name=i.value.trim()})}
 function isOwner(){try{return localStorage.getItem('isp-owner')==='1'}catch(e){return false}}
 function aboutPhoto(){if(!isOwner())return null;try{return localStorage.getItem('isp-about-photo')}catch(e){return null}}

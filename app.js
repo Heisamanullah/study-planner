@@ -683,7 +683,7 @@ function orbitFrame(cv,t){const dpr=Math.min(3,window.devicePixelRatio||1),S=200
   x.fillStyle=g;x.beginPath();x.roundRect(-sz/2,-sz/2,sz,sz,sz*.26);x.fill();x.shadowColor='transparent';x.scale(sz/22,sz/22);orbGlyph(x,k);x.restore()}}
 function keepNames(){document.querySelectorAll('.cname').forEach(i=>{const c=C(i.name.slice(2));if(c&&i.value.trim())c.name=i.value.trim()})}
 function isOwner(){try{return localStorage.getItem('isp-owner')==='1'}catch(e){return false}}
-function aboutPhoto(){if(!isOwner())return null;try{return localStorage.getItem('isp-about-photo')}catch(e){return null}}
+function aboutPhoto(){if(!isOwner())return null;try{const v=localStorage.getItem('isp-about-photo');return v&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+=*$/.test(v)?v:null}catch(e){return null}}
 function ownerCheck(){const m=location.hash.match(/owner=([^&]+)/);if(!m)return false;const k=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname+'#about');if(k==='off'){try{localStorage.removeItem('isp-owner')}catch(e){}setTimeout(()=>toast('Owner mode is off on this device'),300);return true}if(!(window.crypto&&crypto.subtle))return true;crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)).then(b=>{const h=[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('');if(h==='1ceee784e2b53f77bbc5888dffd5a9e3a4d9e5394c213a946d2e79ef91cac5fd'){try{localStorage.setItem('isp-owner','1')}catch(e){}render();toast('Owner mode is on for this device')}});return true}
 ownerCheck();
 V.about=()=>{const ic={

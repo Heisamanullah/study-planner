@@ -142,7 +142,7 @@ function cleanState(o){const ID=/^[\w.-]{1,64}$/,COL=/^#[0-9a-f]{3,8}$/i,DATE=/^
   if(/^(date|due|exam|created)$/.test(k))return DATE.test(v)?v:'';
   if(/^(start|end|wake|sleep)$/.test(k))return TIME.test(v)?v:'00:00';
   if(k==='photo')return IMG.test(v)&&v.length<400000?v:'';
-  if(/^(kind|cat|type|when|status|clock|bg|bg2|level|sem2|mode|energy|religion|prayers|priority|semKey)$/.test(k))return v.replace(/[^\w .&\/-]/g,'').slice(0,40);
+  if(/^(kind|cat|type|when|status|clock|bg|bg2|level|sem2|mode|energy|religion|prayers|priority|semKey|gender)$/.test(k))return v.replace(/[^\w .&\/-]/g,'').slice(0,40);
   return v};
  return fix(o&&typeof o==='object'?o:{},'')}
 function loadFor(email){S=blank();try{const raw=localStorage.getItem(KEY2+email);if(raw){const o=cleanState(JSON.parse(raw));S=Object.assign(blank(),o);S.profile=Object.assign(blank().profile,o.profile)}}catch(e){}S.profile.email=email}
@@ -159,10 +159,10 @@ async function cloudPut(u,st){const snap=JSON.parse(JSON.stringify(st)),t=await 
 async function openPlanner(u){const em=(u.email||'').toLowerCase();try{localStorage.setItem('isp2-known','1')}catch(e){}setTimeout(()=>{try{const pl=S.profile&&S.profile.lang;if(pl&&pl!==LANG&&!localStorage.getItem('isp-lang')&&LANGS.some(x=>x[0]===pl)){localStorage.setItem('isp-lang',pl);location.reload()}}catch(e){}},2500);DEMO=false;loadFor(em);let cl=null,off=false;try{cl=await cloudGet(u)}catch(e){off=true}
  let o=null;if(cl&&cl.data){try{o=cleanState(JSON.parse(cl.data))}catch(e){}}
  if(o&&(o.updatedAt||0)>=(S.updatedAt||0)){S=Object.assign(blank(),o);S.profile=Object.assign(blank().profile,o.profile);S.profile.email=em;try{localStorage.setItem(KEY2+em,JSON.stringify(S))}catch(e){}AU.synced=o.updatedAt||0}
- else if(!off&&(S.updatedAt||0)>0)cloudPut(u,S).catch(()=>{});
+ else if(!off&&(!cl||(S.updatedAt||0)>0)){if(!S.updatedAt)S.updatedAt=Date.now();try{localStorage.setItem(KEY2+em,JSON.stringify(S))}catch(e){}cloudPut(u,S).catch(()=>{})}
  try{localStorage.setItem('isp2-current',em)}catch(e){}if(off)toast('Offline: showing the copy saved on this device')}
 function authMsg(e){const c=(e&&e.code)||'';return /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'That email and PIN don\'t match. New to Dirasa? Tap Sign up. Forgot your PIN? Tap Forgot PIN.':/too-many-requests/.test(c)?'Too many tries. Wait a few minutes, or reset your PIN.':/email-already-in-use/.test(c)?'That email already has an account. Sign in with your PIN instead.':/invalid-email/.test(c)?'Check your email address.':/weak-password/.test(c)?'Choose a 6-digit PIN.':/network/.test(c)?'No connection. Check your internet and try again.':'Something went wrong. Please try again.'}
-if(CLOUD)fbAuth().then(({auth,U})=>{U.onAuthStateChanged(auth,async u=>{AU.user=u;if(u&&u.emailVerified&&!DEMO)await openPlanner(u);else if(!u&&!DEMO){S=blank()}AU.ready=true;AU.busy=false;render()})}).catch(()=>{AU.ready=true;AU.fail=true;render()});
+if(CLOUD)fbAuth().then(({auth,U})=>{U.onAuthStateChanged(auth,async u=>{AU.user=u;if(u&&!u.emailVerified){try{await u.reload()}catch(e){}}if(u&&u.emailVerified&&!DEMO)await openPlanner(u);else if(u&&!DEMO){loadFor((u.email||'').toLowerCase());verifyWatch()}else if(!u&&!DEMO){S=blank()}AU.ready=true;AU.busy=false;render()})}).catch(()=>{AU.ready=true;AU.fail=true;render()});
 addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!cloudOn())return;cloudGet(AU.user).then(cl=>{if(!cl||!cl.data||cl.updatedAt<=(S.updatedAt||0))return;const o=cleanState(JSON.parse(cl.data));const em=S.profile.email;S=Object.assign(blank(),o);S.profile=Object.assign(blank().profile,o.profile);S.profile.email=em;AU.synced=cl.updatedAt;try{localStorage.setItem(KEY2+em,JSON.stringify(S))}catch(e){}if(!document.querySelector('#sheet.open'))render()}).catch(()=>{})});
 const C=id=>S.courses.find(c=>c.id===id);
 const T=id=>S.tasks.find(t=>t.id===id);
@@ -373,6 +373,57 @@ V.how=()=>`${pubNav('how')}
 <section class="card faq"><h3>Questions</h3>
 ${[['How do I sign up or sign in?','New here? Tap Sign up, enter your email and choose a 6-digit PIN, then confirm the link we email you. Already have an account? Tap Sign in with the same email and PIN. Your planner opens where you left it, on any device.'],['Can I get my timetable into Google Calendar?','Yes. Export a calendar file (.ics) for Google Calendar, Apple Calendar or Outlook, or a spreadsheet (.csv) for Excel.'],['What happens if I miss a session?','Mark it missed, press Reschedule, and the missed time is placed in free slots later in the week without touching your locked sessions.'],['Does it handle prayer times?','Optionally. Choose your city and the five daily prayers are calculated and kept free, with a longer block for Jumu\'ah on Fridays.'],['Is it free?','Yes.']].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
 <div class="row" style="justify-content:center;margin:30px 0 10px"><button class="pri" data-act="auth-go" data-m="up">Sign up free</button><button data-act="demo">Try the demo first</button></div></div>`;
+/* ---------- welcome scene: four friends at a study table, drawn in the theme's colours ---------- */
+function studyScene(){const mv=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const rot=(vals,dur,b='0s')=>mv?`<animateTransform attributeName="transform" type="rotate" values="${vals}" dur="${dur}s" begin="${b}" repeatCount="indefinite"/>`:'';
+ const mvT=(vals,dur,b='0s')=>mv?`<animateTransform attributeName="transform" type="translate" values="${vals}" dur="${dur}s" begin="${b}" repeatCount="indefinite"/>`:'';
+ const op=(vals,dur,b='0s')=>mv?`<animate attributeName="opacity" values="${vals}" dur="${dur}s" begin="${b}" repeatCount="indefinite"/>`:'';
+ const head=(x,y,extra='')=>`<circle cx="${x}" cy="${y}" r="8" fill="var(--paper)"/>${extra}`;
+ return `<svg class="scene" viewBox="0 0 400 196" role="img" aria-label="Four friends studying together around a table">
+ <g stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <line x1="18" y1="184" x2="382" y2="184" stroke="var(--line)" stroke-width="2"/>
+  <!-- C: girl behind the table, writing notes -->
+  <g>
+   <path d="M163 79 q-10 2 -9 16" stroke-width="3"/>${head(170,82)}
+   <line x1="170" y1="90" x2="170" y2="118"/>
+   <g>${mvT('0 0;3 0;-1 1;2 0;0 0',1.1)}<path d="M170 98 L180 108 L188 114"/><line x1="188" y1="114" x2="194" y2="108" stroke="var(--acc)" stroke-width="2"/></g>
+   <path d="M170 98 L160 110 L176 116"/>
+  </g>
+  <!-- D: girl behind the table, sipping, then an idea -->
+  <g>
+   <g>${rot('0 236 90;-4 236 90;0 236 90;0 236 90',4)}<path d="M243 78 q9 1 8 15" stroke-width="3"/>${head(236,82)}</g>
+   <line x1="236" y1="90" x2="236" y2="118"/>
+   <path d="M236 98 L224 108 L222 116"/><rect x="214" y="98" width="12" height="17" rx="1.5" fill="var(--acc2)" stroke-width="1.6" transform="rotate(-10 220 106)"/>
+   <g>${mvT('0 0;0 0;-6 -14;-6 -14;0 0;0 0',5)}<path d="M236 98 L248 104 L252 110"/><path d="M250 106 h9 v9 a2 2 0 0 1 -2 2 h-5 a2 2 0 0 1 -2 -2 z" fill="var(--paper)" stroke-width="1.8"/><path d="M259 108 q4 1 0 5" stroke-width="1.6"/></g>
+   <g transform="translate(236 52)">${op('0;0;0;1;1;0.6;1;0',5)}<path d="M-6 -2 a7 7 0 1 1 12 0 c-2 2 -2 4 -2 6 h-8 c0 -2 0 -4 -2 -6z" fill="#f6d365" stroke="#d9a63a" stroke-width="1.6"/><path d="M-3 7 h6" stroke="#d9a63a" stroke-width="1.6"/><path d="M-13 -8 l-4 -3 M13 -8 l4 -3 M0 -15 v-5" stroke="#f2b632" stroke-width="1.6"/></g>
+  </g>
+  <!-- table -->
+  <rect x="116" y="118" width="168" height="7" rx="2" fill="var(--ink)" stroke="none"/>
+  <line x1="130" y1="125" x2="130" y2="184" stroke-width="4"/><line x1="270" y1="125" x2="270" y2="184" stroke-width="4"/>
+  <rect x="122" y="109" width="26" height="5" rx="1" fill="var(--acc)" stroke="none"/><rect x="125" y="104" width="22" height="5" rx="1" fill="#e76f51" stroke="none"/><rect x="123" y="113.5" width="27" height="4.5" rx="1" fill="#f2b632" stroke="none"/>
+  <rect x="180" y="114" width="26" height="4" rx="1" fill="var(--paper)" stroke-width="1.4"/>
+  <g><path d="M200 109 h11 v8 a2 2 0 0 1 -2 2 h-7 a2 2 0 0 1 -2 -2 z" fill="var(--acc)" stroke="none"/><path d="M211 111 q4 1 0 5" stroke="var(--acc)" stroke-width="1.8"/>
+   <g stroke="var(--mute)" stroke-width="1.5" opacity=".7">${mvT('0 2;0 -4',2.2)}${op('0;.8;0',2.2)}<path d="M203 104 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M208 104 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>
+  <!-- A: guy on the left, reading and nodding -->
+  <g>
+   <path d="M76 100 V184 M76 142 H108 M106 142 V184" stroke="var(--mute)" stroke-width="3"/>
+   <path d="M92 140 L98 110 M92 140 L120 140 L120 182 M120 182 h6"/>
+   <g>${rot('0 99 106;5 99 106;0 99 106',2.6)}${head(103,98,'<path d="M95.5 96 q.5 -8 7.5 -8 q7 0 8 7" fill="var(--ink)" stroke-width="1.2"/>')}</g>
+   <path d="M98 114 L116 110 M98 116 L117 118"/>
+   <g>${rot('-12 124 112;-6 124 112;-12 124 112',2.6)}<path d="M116 100 l9 4 l9 -4 v16 l-9 4 l-9 -4 z" fill="var(--paper)" stroke-width="1.8"/><line x1="125" y1="104" x2="125" y2="120" stroke-width="1.4"/></g>
+  </g>
+  <!-- B: guy on the right, leaning back with his feet on the table -->
+  <g>${rot('0 344 184;-4 344 184;0 344 184',3.4)}
+   <path d="M346 98 L340 184 M312 144 H344 M316 144 L322 184" stroke="var(--mute)" stroke-width="3"/>
+   <path d="M326 142 L338 110"/>
+   ${head(343,99,'<path d="M335 97 q1 -8 8 -8 q7 0 8 8" fill="var(--ink)" stroke-width="1.2"/>')}
+   <path d="M326 142 L300 128 L280 117 M280 117 l-3 -5"/><path d="M326 142 L304 134 L282 121 M282 121 l-4 -4"/>
+   <path d="M336 114 L326 96 M338 116 L334 94"/>
+   <g>${rot('-20 330 90;-26 330 90;-20 330 90',3.4)}<path d="M318 82 l12 5 l12 -5 v14 l-12 5 l-12 -5 z" fill="#e76f51" stroke-width="1.8"/><line x1="330" y1="87" x2="330" y2="101" stroke-width="1.4" stroke="var(--paper)"/></g>
+  </g>
+  <!-- a loose page drifting off the table -->
+  <g transform="translate(152 92)"><g>${mvT('0 0;8 -9;14 -2;0 0',4.2)}<g>${rot('-10 6 7;12 6 7;-10 6 7',4.2)}<rect x="0" y="0" width="12" height="15" rx="1" fill="var(--paper)" stroke="var(--line)" stroke-width="1.4"/><path d="M3 5 h6 M3 8 h6 M3 11 h4" stroke="var(--line)" stroke-width="1.2"/></g></g></g>
+ </g></svg>`}
 V.signin=()=>pubNav('')+`
 <style>.sg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:center;min-height:76vh}
 .sg h1{font-size:clamp(34px,4.6vw,54px);line-height:1.08;letter-spacing:-.025em}.sg h1 span{color:var(--mute)}
@@ -389,14 +440,14 @@ V.signin=()=>pubNav('')+`
 .atabs button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.14)}
 @media(max-width:860px){.sg{grid-template-columns:1fr;gap:28px;min-height:0}}</style>
 <section class="sg">
- <div><p class="tagrow"><span class="pill3">Dirasa · study planner</span><span>Classes · Prayers · Focus</span></p><h1>Your study plan,<br><span>built around your real week.</span></h1><p class="keep">Build a routine you can keep.</p>
+ <div><div class="scene-m">${studyScene()}</div><p class="tagrow"><span class="pill3">Dirasa · study planner</span><span>Classes · Prayers · Focus</span></p><h1>Your study plan,<br><span>built around your real week.</span></h1><p class="keep">Build a routine you can keep.</p>
   <p class="lead">Upload your class timetable and the planner fits study time around lectures, meals, prayers and the things you already do, then keeps adjusting when your week changes.</p>
   <ul class="feat">
    <li>${'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>'}<span><b>Reads your timetable</b>Upload a photo, PDF, Excel or CSV of your classes.</span></li>
    <li>${'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'}<span><b>Hours go where they're needed</b>Harder courses, close exams and due work get more time.</span></li>
    <li>${'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>'}<span><b>Focus, then track it</b>A focus timer, missed-session rescheduling and honest weekly stats.</span></li>
   </ul><div class="row" style="margin-top:24px"><button class="pri sgup" data-act="auth-go" data-m="up">Sign up free</button><button data-act="demo">Try the demo</button><button class="ghost" data-act="go" data-to="how">See how it works</button></div></div>
- <div class="sgc">${CLOUD?authBox():`<h2>Sign in</h2><p class="muted" style="margin:6px 0 0">Sign in with your email.</p>
+ <div class="sgc"><div class="scene-d">${studyScene()}</div>${CLOUD?authBox():`<h2>Sign in</h2><p class="muted" style="margin:6px 0 0">Sign in with your email.</p>
   <form id="signinForm" class="f"><label>Email<input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
   <button class="pri" type="submit" style="min-height:46px">Continue</button></form>`}
   <p class="cap" style="margin:18px 0 0;font-weight:400"><button class="ghost sm" data-act="go" data-to="about" style="padding:0;min-height:0;text-decoration:underline">About &amp; contact</button></p></div>
@@ -412,10 +463,27 @@ function authBox(){const up=AU.mode==='up',dis=!AU.ready||AU.busy;
   <div class="row" style="justify-content:space-between;margin-top:10px"><span class="cap" style="font-weight:400">${up?'Already have an account?':'New to Dirasa?'} <button class="ghost sm" data-act="auth-tab" data-m="${up?'in':'up'}" style="padding:0 2px;min-height:0;text-decoration:underline">${up?'Sign in':'Sign up'}</button></span>${up?'':'<button class="ghost sm" data-act="forgot-pin">Forgot PIN?</button>'}</div>
   ${AU.fail?'<p class="hint" style="color:var(--acc)">Can\'t reach the sign-in service. Check your connection and reload the page.</p>':''}
   ${up?'':'<p class="hint">Used Dirasa before PINs? Tap <b>Sign up</b> with the same email. The planner saved on this device comes with you.</p>'}`}
-V.verify=()=>{const em=AU.user?AU.user.email:'';return `<section class="sg" style="grid-template-columns:minmax(0,520px);justify-content:center"><div class="sgc"><h2>Confirm your email</h2>
- <p class="muted">We sent a link to <b>${esc(em)}</b>. Open it, then come back and tap <b>I've confirmed</b>. If it isn't there, check your spam folder.</p>
+V.verify=()=>{const em=AU.user?AU.user.email:'';return `<section class="sg" style="grid-template-columns:minmax(0,560px);justify-content:center"><div class="sgc"><h2>Confirm your email</h2>
+ ${AU.sendErr?`<p class="vwarn">${esc(AU.sendErr)}</p>`:''}<p class="muted">We sent a link to <b data-nt>${esc(em)}</b>. Open it, and this page moves on by itself.</p>
+ ${verifyWhere()}
  <div class="row" style="margin-top:16px"><button class="pri" data-act="verify-check">I've confirmed</button><button data-act="verify-resend">Send the link again</button></div>
- <p class="hint" style="margin-top:14px">Wrong email? <button class="ghost sm" data-act="signout" style="padding:0;min-height:0;text-decoration:underline">Use a different one</button></p></div></section>`};
+ <p class="hint" style="margin-top:14px"><button class="ghost sm" data-act="verify-later" style="padding:0;min-height:0;text-decoration:underline">Start setting up while you wait</button>. Your planner is saved online once you confirm.</p>
+ <p class="hint">Wrong email? <button class="ghost sm" data-act="signout" style="padding:0;min-height:0;text-decoration:underline">Use a different one</button></p></div></section>`};
+const VFROM='noreply@dirasa-f0586.firebaseapp.com';
+function verifyWhere(){return `<div class="vwhere"><b>Can't see it? It often lands somewhere else:</b><ul>
+ <li>Gmail: check Spam, and the Promotions and Updates tabs</li>
+ <li>Outlook or Hotmail: check Junk Email and the Other tab</li>
+ <li>Yahoo, iCloud and others: check Spam or Junk</li>
+ <li>Search your mailbox for Dirasa</li>
+ <li>Found it in spam? Mark it as not spam first, then open the link</li>
+ <li>It can take a minute or two to arrive</li></ul><p class="vfrom">Sender: <b data-nt>${VFROM}</b></p></div>`}
+function verifyTips(){return `<h2>Where to find the confirmation email</h2>${verifyWhere()}<div class="row" style="margin-top:14px"><button class="pri" data-act="verify-check">I've confirmed</button><button data-act="verify-resend">Send the link again</button><button class="ghost" data-act="close">Close</button></div>`}
+function verifyLater(){try{return sessionStorage.getItem('isp2-later')==='1'}catch(e){return false}}
+/* while someone is waiting to confirm, look every few seconds (and when they come back to the tab), so the app moves on by itself */
+function verifyWatch(){if(verifyWatch.t)return;const tick=async()=>{const u=AU.user;if(!u||u.emailVerified||DEMO){clearInterval(verifyWatch.t);verifyWatch.t=0;return}if(document.hidden)return;try{await u.reload()}catch(e){return}if(u.emailVerified){clearInterval(verifyWatch.t);verifyWatch.t=0;try{await u.getIdToken(true)}catch(e){}try{sessionStorage.removeItem('isp2-later')}catch(e){}await openPlanner(u);render();toast('Email confirmed. Your planner is saved online now')}};verifyWatch.t=setInterval(tick,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&verifyWatch.t)tick()})}
+function verifyBar(){return CLOUD&&!DEMO&&AU.user&&!AU.user.emailVerified&&verifyLater()?`<div class="vbar"><span>Confirm your email to save your planner online. We sent a link to <b data-nt>${esc(AU.user.email||'')}</b></span><span class="row"><button class="sm" data-act="verify-tips">Can't find it?</button><button class="sm" data-act="verify-resend">Send again</button><button class="sm pri" data-act="verify-check">I've confirmed</button></span></div>`:''}
+const GEN=g=>g==='male'||g==='female'?g:'';
+const genderSel=p=>`<label>Gender<select name="gender"><option value="">Prefer not to say</option><option value="male"${p.gender==='male'?' selected':''}>Male</option><option value="female"${p.gender==='female'?' selected':''}>Female</option></select></label>`;
 const RELS=[['none','Prefer not to say'],['muslim','Muslim'],['christian','Christian'],['other','Other']];
 const prays=p=>p.religion==='muslim'&&p.prayers!=='off';
 const MADHABS=[['hanafi','Hanafi'],['maliki','Maliki'],['shafii',"Shafi'i"],['hanbali','Hanbali'],['jafari',"Ja'fari (Shia)"],['zaydi','Zaydi (Shia)'],['ibadi','Ibadi'],['none','No particular madhab / not sure']];
@@ -439,12 +507,11 @@ V.setup=()=>{const p=S.profile,st=S.setupStep||0;
  const nav=(next='Continue')=>`<div class="row wznav">${st?'<button type="button" class="ghost" data-act="wzback">Back</button>':''}<button class="pri" type="submit">${next}</button></div>`;
  let body='';
  if(st===0)body=`<h1>Tell us about you</h1><p class="muted">This helps the planner and your profile.</p>
-  <form id="wizForm" class="f card"><label>Your name<input name="name" required value="${esc(p.name)}" autocomplete="name"></label>
+  <form id="wizForm" class="f card"><div class="two"><label>Your name<input name="name" required value="${esc(p.name)}" autocomplete="name"></label>${genderSel(p)}</div>
   <div class="two"><label>Country${cb('country','country',p.country)}</label><label>University${cb('uni','uni',p.uni)}</label></div>
   <label>Programme${cb('programme','prog',p.programme)}</label>${levelSem(p)}${nav()}</form>`;
  else if(st===1)body=`<h1>Add your class timetable</h1><p class="muted">Your lectures become fixed blocks. The planner never puts study time on top of them.</p>
-  <div class="opts2"><label class="up card"><input type="file" id="ttFile" multiple accept=".csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.numbers,.pdf,image/*,text/csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;opacity:0;width:1px;height:1px">
-   <b>Upload it</b><span class="muted">A photo or screenshot, PDF, Excel or CSV file. You check every class before it's added.</span><span class="btnf" style="margin-top:10px;align-self:flex-start">Choose a file</span></label>
+  <div class="opts2">${hoopUp()}
    <div class="card up"><b>Type it in</b><span class="muted">Add each lecture, lab or tutorial with its day and time.</span><div class="row" style="margin-top:10px"><button class="sm" data-act="add-lecture">Add a class</button><button class="sm ghost" data-act="import-lectures">Paste from a sheet</button></div></div></div>
   <section class="card" style="margin-top:16px;padding:0"><div class="row" style="justify-content:space-between;padding:14px 18px"><h3>Your classes</h3><span class="cap">${S.lectures.length} added</span></div>
   ${S.lectures.length?S.lectures.slice().sort((a,b)=>a.day-b.day||tm(a.start)-tm(b.start)).map(l=>{const c=C(l.courseId);return `<div class="lrow"><div class="lmain"><span class="cap">${DAYS[l.day]} · ${clk(l.start)}–${clk(l.end)}</span><b class="lcode">${esc(c?(c.code||c.name):l.title)}</b>${c&&c.code&&nk(c.code)!==nk(c.name)?`<span class="ltitle">${esc(c.name)}</span>`:''}<span class="muted lmeta">${esc(l.type||'Lecture')}${l.group?' · Group '+esc(l.group):''}${l.venue?' · '+esc(l.venue):''}${l.lecturer?' · '+esc(l.lecturer):''}</span></div><button class="sm ghost" data-act="edit-lecture" data-id="${l.id}">Edit</button></div>`}).join(''):'<p class="muted" style="padding:0 18px 18px;margin:0">Nothing yet.</p>'}</section>
@@ -531,7 +598,7 @@ function monthItems(ds){const out=[];S.sessions.filter(x=>x.date===ds).sort((a,b
  S.courses.filter(c=>c.exam===ds).forEach(c=>out.unshift({id:c.id,act:'edit-course',c:c.color,t:c.name,ty:'Exam',ex:1}));return out}
 const ev=e=>`<button class="ev${e.done?' done':''}${e.miss?' miss':''}${e.ex?' ex':''}" style="--c:${e.c}" data-act="${e.act}" data-id="${e.id}" title="${esc(e.t)}"><span class="evn">${esc(e.t)}</span>${e.ty?`<span class="evt">${e.ty}</span>`:''}</button>`;
 V.timetable=()=>{const p=S.profile,narrow=matchMedia('(max-width:760px)').matches;let body='',title='';
- const tools=`<div class="row"><button class="ghost" data-act="export">Export</button><button class="pri" data-act="addmenu" data-d="${ttView==='day'?dayDate:today()}">+ Add item</button></div>`;
+ const tools=`<div class="row">${DEMO?`<button type="button" class="sm ghost prtog" data-act="demo-pray" aria-pressed="${DEMO_PRAY}" title="Optional: plan around the five daily prayers"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a6 6 0 1 0 6 9A7 7 0 0 1 12 3z"/></svg>${DEMO_PRAY?'Prayer times on':'Prayer times'}</button>`:''}<button class="ghost" data-act="export">Export</button><button class="pri" data-act="addmenu" data-d="${ttView==='day'?dayDate:today()}">+ Add item</button></div>`;
  if(ttView==='month'){const first=new Date();first.setHours(0,0,0,0);first.setDate(1);first.setMonth(first.getMonth()+monthOff);const start=addD(first,-((first.getDay())));
   title=first.toLocaleDateString(LOC(),{month:'long',year:'numeric'});
   body=`<div class="mgrid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="mh">${d}</div>`).join('')}${[...Array(42)].map((_,i)=>{const d=addD(start,i),ds=ymd(d),items=monthItems(ds),out=d.getMonth()!==first.getMonth(),wk=d.getDay()===0||d.getDay()===6;
@@ -631,7 +698,8 @@ V.focus=()=>{const m=Math.floor(F.left/60),s=F.left%60,tot=(F.phase==='focus'?F.
    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="var(--paper)" stroke="var(--line)" stroke-width="2"/><circle id="ring" cx="100" cy="100" r="88" fill="none" stroke="${F.phase==='focus'?(c?c.color:'var(--acc)'):'var(--acc2)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${2*Math.PI*88}" stroke-dashoffset="${2*Math.PI*88*(1-pct)}" transform="rotate(-90 100 100)"/></svg>
    <div style="position:absolute;text-align:center"><div class="tm" id="tm">${pad(m)}:${pad(s)}</div><div class="cap" id="tmsub">${F.phase==='focus'?(c?esc(c.name):'choose a course'):'stretch, water, eyes off the screen'}</div></div>
   </div>
-  <div class="row" style="margin-top:20px;justify-content:center">
+  ${walker(pct,c?c.color:'var(--acc)')}
+  <div class="row" style="margin-top:14px;justify-content:center">
    ${F.running?`<button class="pri" data-act="f-pause">Pause</button>`:`<button class="pri" data-act="f-start">${F.startedAt?'Resume':'Start'}</button>`}
    <button data-act="f-end"${F.startedAt?'':' disabled'}>End and save</button><button class="ghost" data-act="f-reset">Reset</button><button class="ghost" data-act="f-full">Full screen</button>
   </div>
@@ -648,8 +716,32 @@ V.focus=()=>{const m=Math.floor(F.left/60),s=F.left%60,tot=(F.phase==='focus'?F.
  </div>
 </div>
 ${F.full?`<div class="full" id="fullv"><div><p class="cap">${F.phase==='focus'?(c?esc(c.name):'focus'):'break'}${t?' · '+esc(t.title):''}</p><div class="heart${F.running&&F.phase==='focus'?' on':''}"><div class="tm" id="tm2" style="font-size:clamp(90px,22vw,180px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums">${pad(m)}:${pad(s)}</div></div><div class="row" style="justify-content:center;margin-top:20px">${F.running?'<button class="pri" data-act="f-pause">Pause</button>':'<button class="pri" data-act="f-start">Resume</button>'}<button data-act="f-full">Leave full screen</button></div></div></div>`:''}`};
+/* ---------- focus walk: a little stick figure walks the line as the session runs, picks up coins on the way and opens a gift at the end ---------- */
+const WCOIN=[.25,.5,.75],WX0=18,WX1=262;
+function walkMan(g,moving){const limb=(y,a,len)=>`<g transform="rotate(${a} 0 ${y})">${moving?`<animateTransform attributeName="transform" type="rotate" values="${a} 0 ${y};${-a} 0 ${y};${a} 0 ${y}" dur=".7s" repeatCount="indefinite"/>`:''}<line x1="0" y1="${y}" x2="0" y2="${y+len}"/></g>`;
+ return `<g class="wman" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">${moving?'<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.2;0 0" dur=".35s" repeatCount="indefinite"/>':''}
+  ${g==='female'?'<path d="M-2 -34 q-8 1 -7 11" stroke-width="2.6"/>':''}
+  <circle cx="0" cy="-30" r="5" fill="var(--paper)"/>
+  ${g==='male'?'<path d="M-5.2 -31.5 q1 -6 5.2 -5.6 q4.4 .2 5.2 5" fill="var(--ink)" stroke-width="1.2"/>':''}
+  ${limb(-23,32,10)}${limb(-23,-32,10)}
+  <line x1="0" y1="-25" x2="0" y2="-13"/>
+  ${g==='female'?'<path d="M-2.5 -23 L2.5 -23 L7 -11 L-7 -11 Z" fill="var(--ink)" stroke-width="1.2"/>':''}
+  ${limb(-13,24,13)}${limb(-13,-24,13)}</g>`}
+function walker(pct,col){if(F.phase!=='focus')pct=1;const x=WX0+(WX1-WX0)*Math.max(0,Math.min(1,pct)),moving=F.running&&F.phase==='focus',g=S.profile.gender||'';
+ return `<div class="walk${pct>=1?' win':''}" id="walk" style="--wc:${col}" aria-hidden="true"><svg viewBox="0 0 300 74">
+  <rect x="${WX0}" y="58" width="${WX1-WX0+22}" height="7" rx="3.5" fill="var(--soft)" stroke="var(--line)"/>
+  <rect id="wfill" x="${WX0}" y="58" width="${(WX1-WX0)*pct}" height="7" rx="3.5" fill="var(--wc)"/>
+  ${WCOIN.map((c,i)=>`<g class="wcoin${pct>=c?' got':''}" data-c="${c}"><circle cx="${WX0+(WX1-WX0)*c}" cy="44" r="6.5" fill="#f2b632" stroke="#c98a12" stroke-width="1.4"/><path d="M${WX0+(WX1-WX0)*c} 40.5v7" stroke="#c98a12" stroke-width="1.6" stroke-linecap="round"/></g>`).join('')}
+  <g class="wgift" transform="translate(${WX1+12} 0)"><g class="wsp"><path d="M-12 22l3 3M12 22l-3 3M0 14v4M-16 34h4M16 34h-4" stroke="#f2b632" stroke-width="2" stroke-linecap="round"/></g>
+   <rect x="-10" y="40" width="20" height="17" rx="2" fill="var(--wc)"/><rect x="-1.6" y="40" width="3.2" height="17" fill="var(--paper)"/>
+   <g class="wlid"><rect x="-12" y="34" width="24" height="6" rx="1.5" fill="var(--wc)"/><rect x="-1.6" y="34" width="3.2" height="6" fill="var(--paper)"/><path d="M0 34c-6-7-10-2-5 0M0 34c6-7 10-2 5 0" fill="none" stroke="var(--wc)" stroke-width="2"/></g></g>
+  <g id="wman" transform="translate(${x} 57) scale(1.25)">${walkMan(g,moving)}</g></svg>
+  <p class="wcap"><span class="wcoins">🪙 <b id="wcn">${WCOIN.filter(c=>pct>=c).length}</b>/3</span><span id="wmsg">${pct>=1?'Gift unlocked. Well done!':moving?'Keep going: every coin is a bit of progress':F.startedAt?'Paused':'Start the timer to set off'}</span></p></div>`}
+function walkUpd(pct){const w=$('#walk');if(!w)return;pct=Math.max(0,Math.min(1,pct));const m=$('#wman'),f=$('#wfill');if(m)m.setAttribute('transform',`translate(${WX0+(WX1-WX0)*pct} 57) scale(1.25)`);if(f)f.setAttribute('width',(WX1-WX0)*pct);
+ let n=0;w.querySelectorAll('.wcoin').forEach(c=>{const got=pct>=+c.dataset.c;if(got)n++;c.classList.toggle('got',got)});const cn=$('#wcn');if(cn&&cn.textContent!=n)cn.textContent=n;
+ if(pct>=1&&!w.classList.contains('win')){w.classList.add('win');const t=$('#wmsg');if(t)t.textContent='Gift unlocked. Well done!'}}
 function updTimer(){const m=Math.floor(F.left/60),s=F.left%60,txt=pad(m)+':'+pad(s);const a=$('#tm'),b=$('#tm2'),r=$('#ring');if(a)a.textContent=txt;if(b)b.textContent=txt;
- if(r){const tot=(F.phase==='focus'?F.f:F.b)*60;r.setAttribute('stroke-dashoffset',2*Math.PI*88*(F.left/tot))}document.title=(F.running?txt+' · ':'')+(F.running?'Dirasa':'Dirasa · Free Study Planner for University Students')}
+ if(r){const tot=(F.phase==='focus'?F.f:F.b)*60;r.setAttribute('stroke-dashoffset',2*Math.PI*88*(F.left/tot))}walkUpd(F.phase==='focus'?1-F.left/((F.f||1)*60):1);document.title=(F.running?txt+' · ':'')+(F.running?'Dirasa':'Dirasa · Free Study Planner for University Students')}
 function chime(){try{const ac=chime.ac||(chime.ac=new (window.AudioContext||window.webkitAudioContext)());[0,.25].forEach((d,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=i?880:660;g.gain.setValueAtTime(.0001,ac.currentTime+d);g.gain.exponentialRampToValueAtTime(.2,ac.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d+.6);o.connect(g).connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.7)})}catch(e){}}
 function runTick(){clearInterval(tick);tick=setInterval(()=>{if(!F.running)return;const left=Math.max(0,Math.round((F.end-Date.now())/1000));
  if(F.phase==='focus')F.focused+=Math.max(0,F.left-left);F.left=left;
@@ -729,7 +821,7 @@ V.profile=()=>{const p=S.profile,f=p.factors;if(!profEdit){const rows=[['Email',
 <form id="profForm" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start">
  <section class="card f"><h3>You</h3>
   <div class="row" style="gap:16px">${avatar('lg')}<div class="row"><label class="btnf" style="cursor:pointer">${p.photo?'Change photo':'Add a photo'}<input type="file" id="photoIn" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>${p.photo?'<button type="button" class="sm ghost" data-act="rm-photo">Remove</button>':''}<small class="muted" style="width:100%">Shrunk to a small square, about 5 KB.</small></div></div>
-  <label>Name<input name="name" value="${esc(p.name)}"></label>
+  <div class="two"><label>Name<input name="name" value="${esc(p.name)}"></label>${genderSel(p)}</div>
   <div class="two"><label>Country${cb('country','country',p.country)}</label><label>University${cb('uni','uni',p.uni)}</label></div>
   <label>Programme${cb('programme','prog',p.programme)}</label>${levelSem(p)}
   <div class="two"><label>Wake up<input type="time" name="wake" value="${p.wake}"></label><label>Sleep<input type="time" name="sleep" value="${p.sleep}"></label></div><label>Time format<select name="clock"><option value="12"${is12()?' selected':''}>12-hour (2:30 pm)</option><option value="24"${is12()?'':' selected'}>24-hour (14:30)</option></select></label>
@@ -839,11 +931,11 @@ function countUp(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)ret
 function render(){const prevR=route;_render();const same=prevR===route;document.body.classList.toggle('noanim',same);if(!same)countUp()}
 function _render(){let h=(location.hash||'').slice(1);if(forceRoute!==null){h=forceRoute;forceRoute=null}
  if(h==='signup'||h==='signin')AU.mode=h==='signup'?'up':'in';
- if(h==='about')route='about';else if(h==='how'&&!S.onboarded)route='how';else if(CLOUD&&!DEMO&&AU.user&&!AU.user.emailVerified)route='verify';else if(!S.profile.email)route='signin';else if(!S.onboarded)route='setup';else route=VIEWS.some(v=>v[0]===h)?h:'home';
+ if(h==='about')route='about';else if(h==='how'&&!S.onboarded)route='how';else if(CLOUD&&!DEMO&&AU.user&&!AU.user.emailVerified&&!verifyLater())route='verify';else if(!S.profile.email)route='signin';else if(!S.onboarded)route='setup';else route=VIEWS.some(v=>v[0]===h)?h:'home';
  document.body.classList.toggle('pub',!S.onboarded);drawNav(S.onboarded?route:'');drawBg();const me=$('#me');if(me)me.innerHTML=avatar()+'<span>'+esc(S.profile.name||'Your profile')+'<small>'+esc(S.profile.semester||'add a photo')+'</small></span>';const mp=$('#mphoto');if(mp)mp.innerHTML=avatar();
  document.querySelector('.side').style.display=S.onboarded?'':'none';document.querySelector('.app').style.gridTemplateColumns=S.onboarded?'':'1fr';$('#bnav').style.display=S.onboarded?'':'none';
  const fv=document.activeElement&&document.activeElement.id;
- $('#view').innerHTML=(DEMO?`<div class="demob"><span><b>Demo.</b> A sample student's planner. Click around; nothing is saved.</span><span class="row"><button data-act="demo-pray" aria-pressed="${DEMO_PRAY}" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.35)">${DEMO_PRAY?'Hide prayer times':'Show prayer times'}</button><button data-act="demo-exit" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.35)">Exit demo</button><button data-act="demo-exit" data-go="1">Create my own</button></span></div>`:'')+V[route]();
+ $('#view').innerHTML=verifyBar()+(DEMO?`<div class="demob"><span><b>Demo.</b> A sample student's planner. Click around; nothing is saved.</span><span class="row"><button data-act="demo-exit" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.35)">Exit demo</button><button data-act="demo-exit" data-go="1">Create my own</button></span></div>`:'')+V[route]();
  if(fv&&document.getElementById(fv)&&fv!=='view')document.getElementById(fv).focus();
  drawBg();if(route==='focus')updTimer()}
 window.addEventListener('hashchange',()=>{ownerCheck();render();scrollTo(0,0)});
@@ -925,10 +1017,10 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(fid==='leisureForm'){readLeisure();let n=0;if(S.courses.length||S.profile.leisure.items.length){S.sessions=S.sessions.filter(x=>!(x.kind==='leisure'&&x.status==='planned'&&!x.locked&&x.date>=today()));planAnim();n=generate(0).added||0;if(S.sessions.some(x=>x.date>=ymd(monday(1))&&x.date<ymd(monday(2)))||di(new Date())>=3)generate(1)}save();render();toast(S.profile.leisure.items.length?'Free time saved and added to your week':'Free time saved')}
  else if(fid==='signinForm'&&CLOUD){const em=(d.email||'').trim().toLowerCase(),pin=String(d.pin||'');AU.lastEmail=em;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Check your email address');
   if(AU.mode==='up'){if(!/^\d{6}$/.test(pin))return toast('Your PIN must be 6 digits');if(pin!==String(d.pin2||''))return toast('The two PINs don\'t match')}else if(pin.length<6)return toast('Enter your 6-digit PIN');
-  AU.busy=true;render();fbAuth().then(async({auth,U})=>{if(AU.mode==='up'){const c=await U.createUserWithEmailAndPassword(auth,em,pin);try{await U.sendEmailVerification(c.user,{url:location.origin+location.pathname})}catch(e){}toast('Check your email for the confirmation link')}else await U.signInWithEmailAndPassword(auth,em,pin)}).catch(e=>{AU.busy=false;if(/email-already-in-use/.test((e&&e.code)||''))AU.mode='in';render();toast(authMsg(e))})}
+  AU.busy=true;render();fbAuth().then(async({auth,U})=>{if(AU.mode==='up'){const c=await U.createUserWithEmailAndPassword(auth,em,pin);AU.sentAt=Date.now();AU.sendErr='';try{await U.sendEmailVerification(c.user,{url:location.origin+location.pathname})}catch(e){AU.sendErr=authMsg(e);AU.sentAt=0}toast(AU.sendErr?'We couldn\'t send the email. Tap Send the link again':'Link sent. Not in your inbox? Check Spam or Junk')}else await U.signInWithEmailAndPassword(auth,em,pin)}).catch(e=>{AU.busy=false;if(/email-already-in-use/.test((e&&e.code)||''))AU.mode='in';render();toast(authMsg(e))})}
  else if(fid==='signinForm'){const em=(d.email||'').trim().toLowerCase();DEMO=false;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return toast('Check your email address');try{sessionStorage.removeItem('isp2-out')}catch(x){}loadFor(em);save();location.hash='';render();toast(S.onboarded?'Welcome back':'Signed in as '+em)}
  else if(fid==='wizForm'){const p=S.profile,st=S.setupStep||0;
-  if(st===0){['name','country','uni','programme'].forEach(k=>p[k]=(d[k]||'').trim());applyLevel(p,d)}
+  if(st===0){['name','country','uni','programme'].forEach(k=>p[k]=(d[k]||'').trim());p.gender=GEN(d.gender);applyLevel(p,d)}
   if(st===2){S.courses=S.courses.filter(c=>!c.self||(d['n_'+c.id]||'').trim()||c.name);S.courses.forEach(c=>{if(d['w_'+c.id]!==undefined){const nn=(d['n_'+c.id]||'').trim();if(nn)c.name=nn;const w=+d['w_'+c.id]||0;if(w!==c.weight)c.auto=0;c.weight=w;c.difficulty=+d['d_'+c.id];c.confidence=+d['c_'+c.id];c.exam=d['e_'+c.id]||''}})}
   if(st===3){p.wake=d.wake;p.sleep=d.sleep;if(d.clock){p.clock=d.clock;p.clockV=1}p.meals=!!d.meals;applyFaith(p,d);p.prayers=d.prayers==='off'?'off':'on';Object.assign(p.prayer,{city:d.city||p.prayer.city,buffer:+d.buffer||20,lat:parseFloat(d.lat)||p.prayer.lat,lng:parseFloat(d.lng)||p.prayer.lng})}
   if(st===4){p.mode=d.mode||'hybrid';readStudyRhythm(p,d);p.energy=periodsFrom(d,'per');p.perV=2;readSetupLeisure(p,d);p.studyDays=DAYS.map((_,i)=>d['sd'+i]?1:0);applyPerDay(p);
@@ -941,7 +1033,7 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(fid==='photoForm'){}
  else if(fid==='importForm'){const rows=parseTT(d.txt);if(!rows.length)return toast('No rows found');sheet(reviewImport(rows))}
  else if(fid==='restoreForm'){try{const o=cleanState(JSON.parse(d.txt));if(!o||!Array.isArray(o.courses))throw 0;const em=S.profile.email;S=Object.assign(blank(),o);S.profile=Object.assign(blank().profile,o.profile);if(em)S.profile.email=em;save();closeSheet();render();toast('Backup restored')}catch(x){toast('That does not look like a planner backup')}}
- else if(fid==='setupForm'||fid==='profForm'){const p=S.profile;['name','uni','semester','country','programme','wake','sleep','energy','religion','prayers','mode','clock'].forEach(k=>{if(d[k]!==undefined)p[k]=d[k].trim?d[k].trim():d[k]});applyFaith(p,d);applyLevel(p,d);
+ else if(fid==='setupForm'||fid==='profForm'){const p=S.profile;if(d.gender!==undefined)p.gender=GEN(d.gender);['name','uni','semester','country','programme','wake','sleep','energy','religion','prayers','mode','clock'].forEach(k=>{if(d[k]!==undefined)p[k]=d[k].trim?d[k].trim():d[k]});applyFaith(p,d);applyLevel(p,d);
   ['weeklyHours','maxConsec','dailyMax'].forEach(k=>{if(d[k]!==undefined&&d[k]!=='')p[k]=+d[k]});if(d.sessionLen!==undefined)readStudyRhythm(p,d);p.studyDays=DAYS.map((_,i)=>d['sd'+i]?1:0);applyPerDay(p);
   if(fid==='profForm'){profEdit=false;p.meals=!!d.meals;if(d.clock)p.clockV=1;p.energy=periodsFrom(d,'per');p.perV=2;['weight','difficulty','confidence','deadline','exam'].forEach(k=>p.factors[k]=+d['f-'+k]);{const la=parseFloat(d.lat),lo=parseFloat(d.lng),cc=CITIES[(d.city||'').trim()];Object.assign(p.prayer,{city:(d.city||'').trim()||p.prayer.city,buffer:+d.buffer||20,lat:isNaN(la)?(cc?cc[0]:p.prayer.lat):la,lng:isNaN(lo)?(cc?cc[1]:p.prayer.lng):lo,method:d.method||p.prayer.method,asr:d.asr||p.prayer.asr})}
    let n=0;if(p.mode!=='manual'&&S.courses.length){planAnim();n=generate(0).added||0;if(S.sessions.some(x=>x.date>=ymd(monday(1))&&x.date<ymd(monday(2)))||di(new Date())>=3)n+=generate(1).added||0}
@@ -1208,6 +1300,54 @@ async function readTimetableFile(file){const n=file.name.toLowerCase();let rows=
   else if(/^image\//.test(file.type)||/\.(png|jpe?g|webp|gif|bmp)$/.test(n)){try{rows=await askClaude(null,file)}catch(e){rows=wordsToRows(await ocrWords(file,readSay))}}
   else throw{code:'type'};
   return rows.map(r=>Object.assign(r,{src:file.name}))}
+/* ---------- timetable upload: drop zone + basketball hoop. Files are "shot" into the net, then read. Colours follow the theme ---------- */
+const HU_ACCEPT=".csv,.txt,.tsv,.xlsx,.xlsm,.xls,.ods,.numbers,.pdf,image/*,text/csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+let huCount=0,huDrag=null,huMoved=false;
+const huRM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function huBadge(n){const e=String(n||'').split('.').pop().toLowerCase();return e==='pdf'?'PDF':/^(xlsx?|xlsm|ods|numbers)$/.test(e)?'XLS':/^(csv|tsv|txt)$/.test(e)?'CSV':/^(png|jpe?g|webp|gif|heic|heif|bmp)$/.test(e)?'IMG':'FILE'}
+const huDoc=b=>`<span class="hu-doc" aria-hidden="true"><i></i><i></i><i></i><em>${b}</em></span>`;
+function hoopUp(){return `<div class="card hu" id="hoopUp">
+ <div class="hu-h"><div><b>Upload your timetable</b><span class="muted">Drag and drop, or take the shot.</span></div><span class="hu-n" aria-live="polite">Uploaded <b>${huCount}</b></span></div>
+ <label class="hu-drop" data-hudrop><input type="file" id="ttFile" multiple accept="${HU_ACCEPT}">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+  <b>Drop files here</b><span>or tap to choose · photo, PDF, Excel or CSV</span></label>
+ <div class="hu-court">
+  <svg class="hu-hoop" viewBox="0 0 120 132" aria-hidden="true"><rect class="bb" x="12" y="4" width="96" height="62" rx="8"/><rect class="bs" x="42" y="26" width="36" height="26" rx="3"/><path class="br" d="M60 66v6"/>
+   <g class="hu-net"><path d="M32 76 L40 118 M44 77 L48 120 M60 78 L60 121 M76 77 L72 120 M88 76 L80 118 M34 86 Q60 94 86 86 M37 100 Q60 108 83 100 M40 113 Q60 119 80 113"/></g>
+   <ellipse class="rim" cx="60" cy="75" rx="29" ry="5"/></svg>
+  <button type="button" class="hu-ball" aria-label="Choose your timetable file">${huDoc('PDF')}</button>
+  <svg class="hu-aim" aria-hidden="true"><path/></svg>
+  <p class="hu-tip">Drag the file, aim, and let go to shoot</p>
+ </div>
+ <div class="hu-rows"></div>
+ <p class="muted hu-note">A photo or screenshot, PDF, Excel or CSV file. You check every class before it's added.</p></div>`}
+function huGeo(court){const c=court.getBoundingClientRect(),h=court.querySelector('.hu-hoop').getBoundingClientRect();return{c,rim:{x:h.left-c.left+h.width/2,y:h.top-c.top+h.height*75/132},w:h.width}}
+function huArc(p0,p2){const p1={x:(p0.x+p2.x)/2,y:Math.min(p0.y,p2.y)-Math.max(70,Math.abs(p0.x-p2.x)*.45)};return p1}
+function huAimDraw(court,p0){const g=huGeo(court),p2={x:g.rim.x,y:g.rim.y-4},p1=huArc(p0,p2),sv=court.querySelector('.hu-aim');sv.setAttribute('viewBox',`0 0 ${g.c.width} ${g.c.height}`);sv.querySelector('path').setAttribute('d',`M${p0.x} ${p0.y} Q${p1.x} ${p1.y} ${p2.x} ${p2.y}`);sv.classList.add('on')}
+/* fly one paper card from p0 (court coordinates) through the rim; resolves when it has dropped through the net */
+function huShoot(court,p0,badge){return new Promise(res=>{if(huRM()||!court.isConnected){res();return}const g=huGeo(court),p2={x:g.rim.x,y:g.rim.y-2},p1=huArc(p0,p2);
+ const el=document.createElement('div');el.className='hu-fly';el.innerHTML=huDoc(badge);court.appendChild(el);const T=720,F=300,t0=performance.now(),net=court.querySelector('.hu-net');let sw=false;
+ const step=n=>{const t=Math.min(1,(n-t0)/T);let x,y,sc,op=1,rot;if(t<1){const u=1-t;x=u*u*p0.x+2*u*t*p1.x+t*t*p2.x;y=u*u*p0.y+2*u*t*p1.y+t*t*p2.y;sc=1-.42*t;rot=t*300}
+  else{const k=Math.min(1,(n-t0-T)/F);x=p2.x;y=p2.y+k*g.w*.42;sc=.58-.12*k;op=1-k;rot=300+k*40;if(!sw){sw=true;net.classList.remove('swish');void net.getBBox();net.classList.add('swish')}
+   if(k>=1){el.remove();res();return}}
+  el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) scale(${sc}) rotate(${rot}deg)`;el.style.opacity=op;requestAnimationFrame(step)};requestAnimationFrame(step)})}
+const huSize=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+async function huFiles(fs,at){const box=$('#hoopUp');if(!box){handleUpload(fs);return}const court=box.querySelector('.hu-court'),rows=box.querySelector('.hu-rows');
+ const g=huGeo(court),home=at?{x:Math.max(20,Math.min(g.c.width-20,at.x-g.c.left)),y:Math.max(20,Math.min(g.c.height-10,at.y-g.c.top))}:{x:44,y:g.c.height-40};
+ const made=fs.map(f=>{const r=document.createElement('div');r.className='hu-row';r.innerHTML=`<span class="hu-b">${huBadge(f.name)}</span><span class="hu-nm" data-nt>${esc(f.name)}</span><span class="hu-pc">0%</span><span class="hu-bar"><i></i></span><span class="hu-st">Uploading file…</span><span class="hu-sz">${huSize(f.size||0)}</span>`;return r});
+ await Promise.all(fs.map((f,k)=>new Promise(r=>setTimeout(r,k*160)).then(()=>huShoot(court,{x:home.x+k*6,y:home.y-k*4},huBadge(f.name))).then(()=>{rows.appendChild(made[k]);huProg(made[k],85,700)})));
+ try{await handleUpload(fs)}finally{made.forEach(r=>{huProg(r,100,250);r.querySelector('.hu-st').textContent='Done';r.classList.add('done')});huCount+=fs.length;const n=box.querySelector('.hu-n b');if(n)n.textContent=huCount}}
+function huProg(r,to,ms){const bar=r.querySelector('.hu-bar i'),pc=r.querySelector('.hu-pc'),from=parseFloat(bar.style.width)||0,t0=performance.now(),id=r.huId=(r.huId||0)+1;const st=n=>{if(r.huId!==id)return;const k=Math.min(1,(n-t0)/ms),v=Math.round(from+(to-from)*k);bar.style.width=v+'%';pc.textContent=v+'%';if(k<1&&r.isConnected)requestAnimationFrame(st)};requestAnimationFrame(st)}
+/* the ball: drag it, aim, let go to shoot. It opens the file chooser as it scores. A tap or Enter just opens the chooser */
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.hu-ball');if(!b||e.button>0)return;const court=b.closest('.hu-court'),c=court.getBoundingClientRect(),r=b.getBoundingClientRect();huDrag={b,court,sx:e.clientX,sy:e.clientY,ox:r.left+r.width/2-c.left,oy:r.top+r.height/2-c.top,x:0,y:0};huMoved=false;b.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(!huDrag)return;const d=huDrag,dx=e.clientX-d.sx,dy=e.clientY-d.sy;if(!huMoved&&Math.hypot(dx,dy)<8)return;huMoved=true;d.x=dx;d.y=dy;d.b.classList.add('drag');d.b.style.transform=`translate(${dx}px,${dy}px) rotate(${Math.max(-18,Math.min(18,dx/8))}deg)`;huAimDraw(d.court,{x:d.ox+dx,y:d.oy+dy})});
+const huEnd=e=>{if(!huDrag)return;const d=huDrag;huDrag=null;d.court.querySelector('.hu-aim').classList.remove('on');d.b.classList.remove('drag');if(!huMoved)return;const p={x:d.ox+d.x,y:d.oy+d.y};d.b.style.transform='';d.b.classList.add('gone');const inp=document.getElementById('ttFile');
+ huShoot(d.court,p,'PDF').then(()=>{d.b.classList.remove('gone')});setTimeout(()=>{if(inp&&e.type==='pointerup')inp.click()},huRM()?0:560)};
+document.addEventListener('pointerup',huEnd);document.addEventListener('pointercancel',huEnd);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.hu-ball');if(!b)return;if(huMoved){huMoved=false;return}const inp=document.getElementById('ttFile');if(inp)inp.click()});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('#hoopUp');if(!z)return;e.preventDefault();z.classList.add('over')});
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#hoopUp');if(z&&!z.contains(e.relatedTarget))z.classList.remove('over')});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#hoopUp');if(!z)return;e.preventDefault();z.classList.remove('over');const fs=e.dataTransfer&&e.dataTransfer.files?[...e.dataTransfer.files]:[];if(fs.length)huFiles(fs,{x:e.clientX,y:e.clientY})});
 async function handleUpload(files){files=Array.isArray(files)?files:[files];const many=files.length>1;let rows=[];const bad=[];
  for(let i=0;i<files.length;i++){sheet(`<h2>Reading your timetable${many?` (${i+1} of ${files.length})`:''}…</h2><p class="muted">${many?esc(files[i].name)+'. ':''}Photos can take up to a minute. Nothing leaves your device.</p><div class="wzbar" style="margin-top:14px"><i class="busy" style="width:35%"></i></div>`);
   try{const r=await readTimetableFile(files[i]);if(r.length)rows.push(...r);else bad.push([files[i].name,'no classes found'])}catch(e){bad.push([files[i].name,e&&e.code==='type'?'file type not supported':'could not be read'])}}
@@ -1230,7 +1370,7 @@ function reviewImport(rows,bad){pending=rows;impWarned=false;const td='padding:4
 
 /* ---------- sample ---------- */
 let DEMO_PRAY=false;
-function loadSample(){S=blank();S.sample=true;S.onboarded=true;Object.assign(S.profile,{email:'demo',name:'Nuur (demo)',country:'Ghana',uni:'University of Ghana',programme:'Economics',level:'200',sem:'First semester',semester:'Level 200 · First semester',religion:DEMO_PRAY?'muslim':'none',prayers:'on'});
+function loadSample(){S=blank();S.sample=true;S.onboarded=true;Object.assign(S.profile,{email:'demo',gender:'female',name:'Nuur (demo)',country:'Ghana',uni:'University of Ghana',programme:'Economics',level:'200',sem:'First semester',semester:'Level 200 · First semester',religion:DEMO_PRAY?'muslim':'none',prayers:'on'});
  const ex=n=>ymd(addD(new Date(),n));
  const cs=[['Microeconomics','ECON 201',25,4,3,ex(18)],['Statistics','STAT 211',22,5,2,ex(12)],['Cell Biology','BIOL 203',20,3,3,ex(24)],['African Literature','ENGL 205',18,2,4,ex(30)],['Intro to Programming','CSC 105',15,3,3,'']];
  cs.forEach((c,i)=>S.courses.push({id:'c'+i,name:c[0],code:c[1],credits:3,weight:c[2],difficulty:c[3],confidence:c[4],exam:c[5],color:COLORS[i]}));
@@ -1278,8 +1418,10 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
  case'auth-go':{AU.mode=a.dataset.m==='up'?'up':'in';const to=AU.mode==='up'?'signup':'signin';try{history.replaceState(null,'','#'+to)}catch(x){}forceRoute=to;render();const box=$('.sgc');if(box&&innerWidth<=860)box.scrollIntoView({behavior:'smooth',block:'start'});else scrollTo(0,0);const em=$('#signinForm [name=email]');em&&em.focus({preventScroll:true});break}
  case'forgot-pin':{const e=$('#signinForm [name=email]'),em=e?e.value.trim().toLowerCase():'';if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){toast('Type your email first, then tap Forgot PIN');break}
   fbAuth().then(({auth,U})=>U.sendPasswordResetEmail(auth,em,{url:location.origin+location.pathname})).then(()=>toast('If that email has a planner, a reset link is on its way. Choose a new 6-digit PIN there.')).catch(e=>toast(/too-many/.test(e&&e.code)?authMsg(e):'If that email has a planner, a reset link is on its way.'));break}
- case'verify-check':{const u=AU.user;if(!u)break;a.disabled=true;u.reload().then(async()=>{if(u.emailVerified){await u.getIdToken(true);await openPlanner(u);render();toast('Email confirmed. Your planner is ready')}else{a.disabled=false;toast('Not confirmed yet. Open the link in the email first')}}).catch(e=>{a.disabled=false;toast(authMsg(e))});break}
- case'verify-resend':{const u=AU.user;if(!u)break;fbAuth().then(({U})=>U.sendEmailVerification(u,{url:location.origin+location.pathname})).then(()=>toast('Sent. Check your inbox and spam folder')).catch(e=>toast(authMsg(e)));break}
+ case'verify-check':{const u=AU.user;if(!u)break;a.disabled=true;u.reload().then(async()=>{if(u.emailVerified){await u.getIdToken(true);try{sessionStorage.removeItem('isp2-later')}catch(e){}closeSheet&&closeSheet();await openPlanner(u);render();toast('Email confirmed. Your planner is ready')}else{a.disabled=false;toast('Not confirmed yet. Open the link in the email first. Check Spam or Junk if you can\'t see it')}}).catch(e=>{a.disabled=false;toast(authMsg(e))});break}
+ case'verify-resend':{const u=AU.user;if(!u)break;const w=60-Math.floor((Date.now()-(AU.sentAt||0))/1000);if(AU.sentAt&&w>0){toast('Wait '+w+' seconds, then send it again');break}a.disabled=true;fbAuth().then(({U})=>U.sendEmailVerification(u,{url:location.origin+location.pathname})).then(()=>{AU.sentAt=Date.now();AU.sendErr='';render();toast('Sent again. Check Spam or Junk too')}).catch(e=>{a.disabled=false;AU.sendErr=authMsg(e);render();toast(AU.sendErr)});break}
+ case'verify-later':{try{sessionStorage.setItem('isp2-later','1')}catch(e){}location.hash='';render();scrollTo(0,0);break}
+ case'verify-tips':{sheet(verifyTips());break}
  case'signout':if(CLOUD&&!DEMO){const u=AU.user,em=S.profile.email,st=S;S=blank();AU.mode='in';AU.lastEmail='';try{localStorage.removeItem('isp2-current')}catch(x){}location.hash='';render();
   (async()=>{let kept=true;try{if(u&&u.emailVerified&&em&&(st.updatedAt||0)>AU.synced)await cloudPut(u,st)}catch(x){kept=false}
    try{if(u&&u.emailVerified&&em&&kept&&AU.synced>=(st.updatedAt||0))localStorage.removeItem(KEY2+em)}catch(x){}
@@ -1376,7 +1518,7 @@ document.addEventListener('input',e=>{if(e.target&&/^(perDay|sessionLen)$/.test(
 document.addEventListener('change',e=>{if(e.target&&/^(perDay|sessionLen|sd\d)$/.test(e.target.name))syncPerDay(e.target.form)});
 document.addEventListener('change',e=>{if(e.target.name==='applang')setLang(e.target.value)});
 document.addEventListener('change',e=>{if(e.target.name==='madhab'&&e.target.form){const f=e.target.form,v=e.target.value,a=f.querySelector('[name=asr]'),me=f.querySelector('[name=method]');if(v&&a)a.value=asrOf(v);if(v&&me){if(v==='jafari')me.value='Jafari';else if(me.value==='Jafari')me.value='MWL'}}});
-document.addEventListener('change',e=>{if(e.target.name==='religion'||e.target.name==='prayers'){const f=e.target.form;if(f){const rel=f.querySelector('[name=religion]').value,pr=f.querySelector('[name=prayers]');const m=f.querySelector('.relmus'),x=f.querySelector('.prayx'),ch=f.querySelector('.relchr'),ot=f.querySelector('.relother');if(m)m.hidden=rel!=='muslim';if(ch)ch.hidden=rel!=='christian';if(ot)ot.hidden=rel!=='other';if(x)x.hidden=!(rel==='muslim'&&(!pr||pr.value!=='off'))}}if(e.target.dataset&&e.target.dataset.slot!==undefined){const y=document.querySelector(`[data-pi="${e.target.dataset.slot}"]`);if(y)y.checked=e.target.checked}if(e.target.dataset&&e.target.dataset.pi!==undefined){const x=document.querySelector(`[data-slot="${e.target.dataset.pi}"]`);if(x)x.checked=e.target.checked}if(e.target.id==='ttFile'){const fs=e.target.files?[...e.target.files]:[];e.target.value='';if(fs.length)handleUpload(fs);return}if(e.target.id==='aboutPhotoIn'){if(!isOwner())return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(!/^image\//.test(f.type))return toast('Pick an image file');const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const z=320,cv=document.createElement('canvas');cv.width=cv.height=z;const m=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(u);const out=cv.toDataURL('image/jpeg',.85);try{localStorage.setItem('isp-about-photo',out);toast('Photo changed in this browser')}catch(err){toast('That photo is too big to save here')}render()};im.onerror=()=>toast('Could not read that image');im.src=u;return}if(e.target.id==='photoIn'){const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type))return toast('Pick an image file');const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const z=128,cv=document.createElement('canvas');cv.width=cv.height=z;const m=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(u);let q=.82,out=cv.toDataURL('image/jpeg',q);while(out.length>12000&&q>.4){q-=.1;out=cv.toDataURL('image/jpeg',q)}S.profile.photo=out;save();render();toast('Photo saved ('+Math.round(out.length*.75/1024)+' KB)')};im.onerror=()=>toast('Could not read that image');im.src=u;return}if(e.target.id==='fcourse'){F.courseId=e.target.value;F.taskId='';render()}else if(e.target.id==='ftask'){F.taskId=e.target.value;const t=T(F.taskId);if(t&&t.courseId)F.courseId=t.courseId;render()}});
+document.addEventListener('change',e=>{if(e.target.name==='religion'||e.target.name==='prayers'){const f=e.target.form;if(f){const rel=f.querySelector('[name=religion]').value,pr=f.querySelector('[name=prayers]');const m=f.querySelector('.relmus'),x=f.querySelector('.prayx'),ch=f.querySelector('.relchr'),ot=f.querySelector('.relother');if(m)m.hidden=rel!=='muslim';if(ch)ch.hidden=rel!=='christian';if(ot)ot.hidden=rel!=='other';if(x)x.hidden=!(rel==='muslim'&&(!pr||pr.value!=='off'))}}if(e.target.dataset&&e.target.dataset.slot!==undefined){const y=document.querySelector(`[data-pi="${e.target.dataset.slot}"]`);if(y)y.checked=e.target.checked}if(e.target.dataset&&e.target.dataset.pi!==undefined){const x=document.querySelector(`[data-slot="${e.target.dataset.pi}"]`);if(x)x.checked=e.target.checked}if(e.target.id==='ttFile'){const fs=e.target.files?[...e.target.files]:[];e.target.value='';if(fs.length)huFiles(fs);return}if(e.target.id==='aboutPhotoIn'){if(!isOwner())return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(!/^image\//.test(f.type))return toast('Pick an image file');const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const z=320,cv=document.createElement('canvas');cv.width=cv.height=z;const m=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(u);const out=cv.toDataURL('image/jpeg',.85);try{localStorage.setItem('isp-about-photo',out);toast('Photo changed in this browser')}catch(err){toast('That photo is too big to save here')}render()};im.onerror=()=>toast('Could not read that image');im.src=u;return}if(e.target.id==='photoIn'){const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type))return toast('Pick an image file');const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const z=128,cv=document.createElement('canvas');cv.width=cv.height=z;const m=Math.min(im.width,im.height);cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(u);let q=.82,out=cv.toDataURL('image/jpeg',q);while(out.length>12000&&q>.4){q-=.1;out=cv.toDataURL('image/jpeg',q)}S.profile.photo=out;save();render();toast('Photo saved ('+Math.round(out.length*.75/1024)+' KB)')};im.onerror=()=>toast('Could not read that image');im.src=u;return}if(e.target.id==='fcourse'){F.courseId=e.target.value;F.taskId='';render()}else if(e.target.id==='ftask'){F.taskId=e.target.value;const t=T(F.taskId);if(t&&t.courseId)F.courseId=t.courseId;render()}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button][data-act]')){e.preventDefault();e.target.click()}});
 
 render();

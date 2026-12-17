@@ -1385,7 +1385,7 @@ function huShoot(court,p0,badge){return new Promise(res=>{if(huRM()||!court.isCo
    if(k>=1){el.remove();res();return}}
   el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) scale(${sc}) rotate(${rot}deg)`;el.style.opacity=op;requestAnimationFrame(step)};requestAnimationFrame(step)})}
 const huSize=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
-async function huFiles(fs,at){const box=$('#hoopUp');if(!box){handleUpload(fs);return}const court=box.querySelector('.hu-court'),rows=box.querySelector('.hu-rows');
+async function huFiles(fs,at){fs=sizeOk(fs);if(!fs.length)return;const box=$('#hoopUp');if(!box){handleUpload(fs);return}const court=box.querySelector('.hu-court'),rows=box.querySelector('.hu-rows');
  const g=huGeo(court),home=at?{x:Math.max(20,Math.min(g.c.width-20,at.x-g.c.left)),y:Math.max(20,Math.min(g.c.height-10,at.y-g.c.top))}:{x:44,y:g.c.height-40};
  const made=fs.map(f=>{const r=document.createElement('div');r.className='hu-row';r.innerHTML=`<span class="hu-b">${huBadge(f.name)}</span><span class="hu-nm" data-nt>${esc(f.name)}</span><span class="hu-pc">0%</span><span class="hu-bar"><i></i></span><span class="hu-st">Uploading file…</span><span class="hu-sz">${huSize(f.size||0)}</span>`;return r});
  await Promise.all(fs.map((f,k)=>new Promise(r=>setTimeout(r,k*160)).then(()=>huShoot(court,{x:home.x+k*6,y:home.y-k*4},huBadge(f.name))).then(()=>{rows.appendChild(made[k]);huProg(made[k],85,700)})));
@@ -1401,7 +1401,9 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('#hoopUp');if(!z)return;e.preventDefault();z.classList.add('over')});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#hoopUp');if(z&&!z.contains(e.relatedTarget))z.classList.remove('over')});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#hoopUp');if(!z)return;e.preventDefault();z.classList.remove('over');const fs=e.dataTransfer&&e.dataTransfer.files?[...e.dataTransfer.files]:[];if(fs.length)huFiles(fs,{x:e.clientX,y:e.clientY})});
-async function handleUpload(files){files=Array.isArray(files)?files:[files];const many=files.length>1;let rows=[];const bad=[];
+const MAXUP=25*1048576;
+function sizeOk(files){const big=files.filter(f=>f&&f.size>MAXUP);if(big.length)toast(big.length===1?'That file is too big. Use a file under 25 MB, or a photo or screenshot instead':'Some files are too big and were skipped. Use files under 25 MB');return files.filter(f=>f&&f.size<=MAXUP)}
+async function handleUpload(files){files=Array.isArray(files)?files:[files];files=sizeOk(files);if(!files.length)return;const many=files.length>1;let rows=[];const bad=[];
  for(let i=0;i<files.length;i++){sheet(`<h2>Reading your timetable${many?` (${i+1} of ${files.length})`:''}…</h2><p class="muted">${many?esc(files[i].name)+'. ':''}Photos can take up to a minute. Nothing leaves your device.</p><div class="wzbar" style="margin-top:14px"><i class="busy" style="width:35%"></i></div>`);
   try{const r=await readTimetableFile(files[i]);if(r.length)rows.push(...r);else bad.push([files[i].name,'no classes found'])}catch(e){bad.push([files[i].name,e&&e.code==='type'?'file type not supported':'could not be read'])}}
  const seen=new Set();rows=rows.filter(r=>{const k=[r.day,r.start,r.end,nk(r.name),nk(r.group)].join('|');if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.day-b.day||tm(a.start)-tm(b.start));

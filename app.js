@@ -798,19 +798,54 @@ function endFocus(){const mins=logFocus(false);if(mins)toast('Saved '+mins+' foc
 
 /* courses */
 V.courses=()=>{const al=allocation(+S.profile.weeklyHours),mx=Math.max(1,...al.map(a=>a.h));const tw=S.courses.reduce((a,c)=>a+(+c.weight||0),0);
+ const hrs={};al.forEach(a=>hrs[a.c.id]=a.h);const td=today();
+ const info=S.courses.map((c,i)=>{const op=S.tasks.filter(t=>t.courseId===c.id&&t.status!=='done');const ex=c.exam?daysBetween(td,c.exam):null;
+  const dues=op.map(t=>t.due).filter(Boolean).sort();let next=dues[0]?daysBetween(td,dues[0]):null;if(ex!==null&&ex>=0&&(next===null||ex<next))next=ex;
+  return {c,i,open:op.length,ex,next,h:hrs[c.id]||0}});
+ let list=info.slice();if(cSort==='most')list.sort((a,b)=>b.h-a.h);else if(cSort==='due')list.sort((a,b)=>(a.next===null?1e9:a.next)-(b.next===null?1e9:b.next));
+ const chip=(k,n)=>`<button class="cchip${cSort===k?' on':''}" data-act="csort" data-k="${k}" aria-pressed="${cSort===k}">${n}</button>`;
  return `
-<style>.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
-.cc h3{font-size:26px}.cc dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0;font-size:14px}.cc dt{color:var(--mute)}.cc dd{margin:0}
-.meter{display:flex;gap:3px}.meter i{flex:1;height:6px;border-radius:3px;background:var(--soft)}.meter i.on{background:var(--c)}
+<style>.cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.csrch{flex:1 1 240px;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
+.csrch input{flex:1;min-width:0;border:0;background:transparent;outline:0;font:inherit;font-size:14px;color:var(--ink);padding:0}.csrch:focus-within{border-color:var(--acc)}
+@media (hover:none){.csrch kbd{display:none}}.csrch kbd{font:600 11px/1 var(--sans);color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:3px 6px}
+.cchips{display:flex;gap:8px;flex-wrap:wrap}.cchip{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:13px;font-weight:500}
+.cchip.on{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(44%,190px),1fr));gap:22px 16px;margin-bottom:26px}
+.alb{position:relative;min-width:0}.alb>button.cv{display:block;width:100%;aspect-ratio:1/1;padding:0;border:0;border-radius:12px;background:var(--c);position:relative;overflow:hidden;cursor:pointer;container-type:inline-size;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:transform .18s ease,box-shadow .18s ease}
+.alb>button.cv:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.16)}
+.cv i{position:absolute;display:block}.cv::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.34),rgba(0,0,0,0) 55%)}
+.cv .ct{position:absolute;left:8%;bottom:7%;z-index:1;text-align:left;color:#fff;font-weight:800;letter-spacing:-.03em;line-height:.98;font-size:24px;font-size:clamp(16px,15cqw,40px);word-break:break-word}
+.alb .cplay{position:absolute;right:8px;top:8px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.9);transition:opacity .15s,transform .15s;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.alb:hover .cplay,.alb .cplay:focus-visible{opacity:1;transform:none}@media (hover:none){.alb .cplay{opacity:1;transform:none}}
+.alb .cplay svg{width:16px;height:16px;margin-left:2px;fill:#111}
+.alb h3{font-size:15px;font-weight:600;margin:9px 0 1px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alb .sub{font-size:12.5px;color:var(--mute);margin:0}.alb .sub b{color:var(--warn);font-weight:600}
+@media (prefers-reduced-motion:reduce){.alb>button.cv,.alb .cplay{transition:none}.alb>button.cv:hover{transform:none}}
 .al{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px;gap:12px;align-items:center;padding:7px 0;font-size:14px}</style>
 <div class="top"><div><p class="cap">${S.courses.length} courses · weights add up to ${tw}%</p><h1>Courses</h1></div><button class="pri" data-act="add-course">Add a course</button></div>
+${S.courses.length?`<div class="cbar"><label class="csrch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--mute)" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="csearch" type="search" placeholder="Search courses" aria-label="Search courses" autocomplete="off"><kbd data-nt>Ctrl K</kbd></label>
+<div class="cchips" role="group" aria-label="Sort courses">${chip('sem','This semester')}${chip('most','Most studied')}${chip('due','Due soon')}</div></div>
+<div class="agrid">${list.map(({c,i,open,ex,h})=>{const [top,bot]=coverText(c);const nm=esc(c.name);
+ const sub=[ex!==null&&ex>=0&&ex<=21?`<b>Exam in ${ex} days</b>`:'',h?`<span>${h}h a week</span>`:'',`<span>${open?open+' due':'Nothing due'}</span>`].filter(Boolean).join(' · ');
+ return `<article class="alb" style="--c:${c.color}" data-q="${esc((c.name+' '+(c.code||'')).toLowerCase())}"><button class="cv" data-act="edit-course" data-id="${c.id}" aria-label="Edit ${nm}">${coverArt(i)}<span class="ct" data-nt>${esc(top)}${bot?'<br>'+esc(bot):''}</span></button>
+ <button class="cplay" data-act="focus-course" data-id="${c.id}" aria-label="Focus on ${nm}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
+ <h3 title="${nm}">${nm}</h3><p class="sub">${sub}</p></article>`}).join('')}</div>
+<p class="muted" id="cnone" hidden>No courses match.</p>`:''}
 <section class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><div><h3>Where your ${S.profile.weeklyHours} hours go</h3><p class="muted" style="margin:4px 0 0">Weight, difficulty, confidence, deadlines and exam dates all count. Tune the mix on your profile.</p></div></div>
- <div style="margin-top:12px">${al.map((a,i)=>`<div class="al"><span>${esc(a.c.name)}</span><div style="height:12px;background:var(--soft);border-radius:9px"><div class="grow" style="height:100%;width:${a.h/mx*100}%;background:${a.c.color};border-radius:9px;animation-delay:${i*90}ms"></div></div><b style="font-size:16px;font-weight:650" data-count="${a.h}" data-delay="${i*90}">${a.h}h</b></div>`).join('')||'<p class="muted">Add courses to see the split.</p>'}</div></section>
-<div class="cgrid">${S.courses.map(c=>{const ex=c.exam?daysBetween(today(),c.exam):null;const open=S.tasks.filter(t=>t.courseId===c.id&&t.status!=='done').length;const lec=S.lectures.filter(l=>l.courseId===c.id).length;
- return `<article class="card cc" style="--c:${c.color}"><p class="cap" style="margin:0"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c.color};margin-right:6px"></span>${c.self?'Personal learning':esc(c.code||'course')}${c.credits?' · '+c.credits+' credits':''}</p><h3>${esc(c.name)}</h3>
- <dl><dt>Weight</dt><dd>${c.weight}%</dd><dt>Difficulty</dt><dd><div class="meter">${[1,2,3,4,5].map(i=>`<i class="${i<=c.difficulty?'on':''}"></i>`).join('')}</div></dd><dt>Confidence</dt><dd><div class="meter">${[1,2,3,4,5].map(i=>`<i class="${i<=c.confidence?'on':''}"></i>`).join('')}</div></dd>
- <dt>Exam</dt><dd>${c.exam?pd(c.exam).toLocaleDateString(LOC(),{day:'numeric',month:'short'})+(ex>=0?` · ${ex} days`:' · past'):'not set'}</dd><dt>Lectures</dt><dd>${lec} a week</dd><dt>Open tasks</dt><dd>${open}</dd></dl>
- <div class="row"><button class="sm" data-act="edit-course" data-id="${c.id}">Edit</button><button class="sm ghost" data-act="focus-course" data-id="${c.id}">Focus</button></div></article>`}).join('')}</div>`};
+ <div style="margin-top:12px">${al.map((a,i)=>`<div class="al"><span>${esc(a.c.name)}</span><div style="height:12px;background:var(--soft);border-radius:9px"><div class="grow" style="height:100%;width:${a.h/mx*100}%;background:${a.c.color};border-radius:9px;animation-delay:${i*90}ms"></div></div><b style="font-size:16px;font-weight:650" data-count="${a.h}" data-delay="${i*90}">${a.h}h</b></div>`).join('')||'<p class="muted">Add courses to see the split.</p>'}</div></section>`};
+/* album-cover look for courses: code on two lines, and one of four quiet patterns */
+let cSort='sem';
+function coverText(c){const code=String(c.code||'').trim();const m=code.match(/^([A-Za-z]{2,6})\s?(\d{2,4}[A-Za-z]?)$/);if(m)return [m[1].toUpperCase(),m[2]];
+ if(code&&code.length<=8)return [code.toUpperCase(),''];const w=String(c.name||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return ['',''];
+ return w.length===1?[w[0].slice(0,9),'']:[w[0].slice(0,9),w.slice(1).join(' ').slice(0,12)]}
+function coverArt(i){const L='rgba(255,255,255,.18)',D='rgba(0,0,0,.18)';return [
+ `<i style="width:75%;height:75%;border-radius:50%;background:${L};right:-25%;top:-22%"></i><i style="width:36%;height:36%;border-radius:50%;border:8px solid ${D};right:-10%;bottom:-10%"></i>`,
+ `<i style="width:60%;height:60%;background:${L};transform:rotate(45deg);right:-18%;bottom:-24%"></i><i style="width:24%;height:24%;border-radius:50%;background:${D};left:9%;top:9%"></i>`,
+ `<i style="left:0;right:0;top:30%;height:11%;background:${L}"></i><i style="left:0;right:0;top:47%;height:5%;background:${D}"></i>`,
+ `<i style="width:56%;height:56%;border-radius:50%;border:12px solid ${L};right:-12%;top:-10%;box-sizing:border-box"></i><i style="width:30%;height:30%;background:${D};left:8%;top:8%;border-radius:4px"></i>`][i%4]}
+function cFilter(){const q=(($('#csearch')||{}).value||'').trim().toLowerCase();let n=0;document.querySelectorAll('.alb').forEach(a=>{const ok=!q||a.dataset.q.includes(q);a.hidden=!ok;if(ok)n++});const z=$('#cnone');if(z)z.hidden=n>0}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='csearch')cFilter()});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='k'||e.key==='K')&&S.onboarded){e.preventDefault();const go=()=>{const i=$('#csearch');if(i){i.focus();i.select()}};if(route!=='courses'){location.hash='courses';setTimeout(go,60)}else go()}});
 
 /* analytics */
 V.analytics=()=>{const mon=monday(),wd=[...Array(7)].map((_,i)=>ymd(addD(mon,i)));
@@ -1549,6 +1584,7 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
  case'selday':selDay=+a.dataset.n;render();break;
  case'go-focus':location.hash='focus';break;
  case'focus-task':{const t=T(id);F.taskId=id;F.courseId=t.courseId||'';location.hash='focus';break}
+ case'csort':cSort=a.dataset.k;render();break;
  case'focus-course':F.courseId=id;F.taskId='';location.hash='focus';break;
  case'f-mode':{const m=MODES[a.dataset.k];F.mode=a.dataset.k;F.f=m.f;F.b=m.b;F.phase='focus';F.left=F.f*60;render();break}
  case'f-start':{const cf=$('#cf'),cb=$('#cb');if(F.mode==='custom'&&!F.startedAt&&cf){F.f=Math.max(1,+cf.value||40);F.b=Math.max(1,+cb.value||8);F.left=F.f*60}

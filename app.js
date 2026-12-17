@@ -823,11 +823,11 @@ V.courses=()=>{const al=allocation(+S.profile.weeklyHours),mx=Math.max(1,...al.m
 .alb>button.cv:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.16)}
 .cv i{position:absolute;display:block}.cv::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.34),rgba(0,0,0,0) 55%)}
 .cv .ct{position:absolute;left:8%;bottom:7%;z-index:1;text-align:left;color:#fff;font-weight:800;letter-spacing:-.03em;line-height:.98;font-size:24px;font-size:clamp(16px,15cqw,40px);word-break:break-word}
-.alb .cplay{position:absolute;right:8px;top:8px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.9);transition:opacity .15s,transform .15s;box-shadow:0 4px 12px rgba(0,0,0,.2)}
-.alb:hover .cplay,.alb .cplay:focus-visible{opacity:1;transform:none}@media (hover:none){.alb .cplay{opacity:1;transform:none}}
-.alb .cplay svg{width:16px;height:16px;margin-left:2px;fill:#111}
+.alb .cplay{position:absolute;right:10px;top:10px;z-index:2;width:48px;height:48px;padding:0;min-width:0;border-radius:50%;border:0;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;transition:transform .15s;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.alb .cplay:hover{transform:scale(1.08)}
+.alb .cplay svg{width:24px;height:24px;margin-left:3px;fill:#111;flex:none}
 .alb h3{font-size:15px;font-weight:600;margin:9px 0 1px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alb .sub{font-size:12.5px;color:var(--mute);margin:0}.alb .sub b{color:var(--warn);font-weight:600}.alb .sub b.ok{color:var(--ink)}
-@media (prefers-reduced-motion:reduce){.alb>button.cv,.alb .cplay{transition:none}.alb>button.cv:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.alb>button.cv,.alb .cplay{transition:none}.alb>button.cv:hover,.alb .cplay:hover{transform:none}}
 .al{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px;gap:12px;align-items:center;padding:7px 0;font-size:14px}</style>
 <div class="top"><div><p class="cap">${S.courses.length} courses · weights add up to ${tw}%</p><h1>Courses</h1></div><button class="pri" data-act="add-course">Add a course</button></div>
 ${S.courses.length?`<div class="cbar"><label class="csrch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--mute)" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="csearch" type="search" placeholder="Search courses" aria-label="Search courses" autocomplete="off"><kbd data-nt>Ctrl K</kbd></label>

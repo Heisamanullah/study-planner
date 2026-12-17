@@ -798,11 +798,18 @@ function endFocus(){const mins=logFocus(false);if(mins)toast('Saved '+mins+' foc
 
 /* courses */
 V.courses=()=>{const al=allocation(+S.profile.weeklyHours),mx=Math.max(1,...al.map(a=>a.h));const tw=S.courses.reduce((a,c)=>a+(+c.weight||0),0);
- const hrs={};al.forEach(a=>hrs[a.c.id]=a.h);const td=today();
+ const hrs={};al.forEach(a=>hrs[a.c.id]=a.h);const td=today(),mon=ymd(monday());
+ const sm={},wm={};S.focus.forEach(f=>{let cid=f.courseId;if(!cid&&f.taskId){const t=T(f.taskId);cid=t&&t.courseId}if(!cid)return;sm[cid]=(sm[cid]||0)+(+f.actual||0);if(f.date>=mon)wm[cid]=(wm[cid]||0)+(+f.actual||0)});
  const info=S.courses.map((c,i)=>{const op=S.tasks.filter(t=>t.courseId===c.id&&t.status!=='done');const ex=c.exam?daysBetween(td,c.exam):null;
-  const dues=op.map(t=>t.due).filter(Boolean).sort();let next=dues[0]?daysBetween(td,dues[0]):null;if(ex!==null&&ex>=0&&(next===null||ex<next))next=ex;
-  return {c,i,open:op.length,ex,next,h:hrs[c.id]||0}});
- let list=info.slice();if(cSort==='most')list.sort((a,b)=>b.h-a.h);else if(cSort==='due')list.sort((a,b)=>(a.next===null?1e9:a.next)-(b.next===null?1e9:b.next));
+  const dues=op.filter(t=>t.due).sort((a,b)=>a.due<b.due?-1:1);let next=null,kind='';if(dues[0]){next=daysBetween(td,dues[0].due);kind='task'}if(ex!==null&&ex>=0&&(next===null||ex<next)){next=ex;kind='exam'}
+  return {c,i,open:op.length,ex,next,kind,h:hrs[c.id]||0,st:sm[c.id]||0,wk:wm[c.id]||0}});
+ let list=info.slice();if(cSort==='most')list.sort((a,b)=>b.st-a.st||b.wk-a.wk);else if(cSort==='due')list.sort((a,b)=>(a.next===null?1e9:a.next)-(b.next===null?1e9:b.next));
+ const hm=m=>m<60?`${Math.round(m)} min`:`${Math.round(m/6)/10}h`;
+ const subOf=x=>{if(cSort==='most')return x.st?[`<b class="ok">${hm(x.st)} studied</b>`,x.wk?`<span>${hm(x.wk)} this week</span>`:'<span>None this week</span>']:['<span>Not studied yet</span>'];
+  if(cSort==='due'){const n=x.next;if(n===null)return['<span>Nothing due</span>'];const e=x.kind==='exam';
+   const w=n<0?'Overdue':n===0?(e?'Exam today':'Due today'):n===1?(e?'Exam tomorrow':'Due tomorrow'):(e?`Exam in ${n} days`:`Due in ${n} days`);
+   return [n<=3?`<b>${w}</b>`:`<span>${w}</span>`,x.open>1||(x.open&&e)?`<span>${x.open} due</span>`:''].filter(Boolean)}
+  return [x.ex!==null&&x.ex>=0&&x.ex<=21?`<b>Exam in ${x.ex} days</b>`:'',x.h?`<span>${x.h}h a week</span>`:'',`<span>${x.open?x.open+' due':'Nothing due'}</span>`].filter(Boolean)};
  const chip=(k,n)=>`<button class="cchip${cSort===k?' on':''}" data-act="csort" data-k="${k}" aria-pressed="${cSort===k}">${n}</button>`;
  return `
 <style>.cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
@@ -819,14 +826,14 @@ V.courses=()=>{const al=allocation(+S.profile.weeklyHours),mx=Math.max(1,...al.m
 .alb .cplay{position:absolute;right:8px;top:8px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.9);transition:opacity .15s,transform .15s;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .alb:hover .cplay,.alb .cplay:focus-visible{opacity:1;transform:none}@media (hover:none){.alb .cplay{opacity:1;transform:none}}
 .alb .cplay svg{width:16px;height:16px;margin-left:2px;fill:#111}
-.alb h3{font-size:15px;font-weight:600;margin:9px 0 1px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alb .sub{font-size:12.5px;color:var(--mute);margin:0}.alb .sub b{color:var(--warn);font-weight:600}
+.alb h3{font-size:15px;font-weight:600;margin:9px 0 1px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alb .sub{font-size:12.5px;color:var(--mute);margin:0}.alb .sub b{color:var(--warn);font-weight:600}.alb .sub b.ok{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.alb>button.cv,.alb .cplay{transition:none}.alb>button.cv:hover{transform:none}}
 .al{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px;gap:12px;align-items:center;padding:7px 0;font-size:14px}</style>
 <div class="top"><div><p class="cap">${S.courses.length} courses · weights add up to ${tw}%</p><h1>Courses</h1></div><button class="pri" data-act="add-course">Add a course</button></div>
 ${S.courses.length?`<div class="cbar"><label class="csrch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--mute)" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="csearch" type="search" placeholder="Search courses" aria-label="Search courses" autocomplete="off"><kbd data-nt>Ctrl K</kbd></label>
 <div class="cchips" role="group" aria-label="Sort courses">${chip('sem','This semester')}${chip('most','Most studied')}${chip('due','Due soon')}</div></div>
-<div class="agrid">${list.map(({c,i,open,ex,h})=>{const [top,bot]=coverText(c);const nm=esc(c.name);
- const sub=[ex!==null&&ex>=0&&ex<=21?`<b>Exam in ${ex} days</b>`:'',h?`<span>${h}h a week</span>`:'',`<span>${open?open+' due':'Nothing due'}</span>`].filter(Boolean).join(' · ');
+<div class="agrid">${list.map(x=>{const {c,i}=x;const [top,bot]=coverText(c);const nm=esc(c.name);
+ const sub=subOf(x).join(' · ');
  return `<article class="alb" style="--c:${c.color}" data-q="${esc((c.name+' '+(c.code||'')).toLowerCase())}"><button class="cv" data-act="edit-course" data-id="${c.id}" aria-label="Edit ${nm}">${coverArt(i)}<span class="ct" data-nt>${esc(top)}${bot?'<br>'+esc(bot):''}</span></button>
  <button class="cplay" data-act="focus-course" data-id="${c.id}" aria-label="Focus on ${nm}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
  <h3 title="${nm}">${nm}</h3><p class="sub">${sub}</p></article>`}).join('')}</div>

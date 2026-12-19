@@ -737,7 +737,7 @@ V.focus=()=>{const m=Math.floor(F.left/60),s=F.left%60,tot=(F.phase==='focus'?F.
  <section class="card dial paperbg" id="dialCard">
   <div class="heart${F.running&&F.phase==='focus'?' on':''}" style="--hc:${c?c.color:'#c0566e'}"><span class="halo"></span>
    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="var(--paper)" stroke="var(--line)" stroke-width="2"/><circle id="ring" cx="100" cy="100" r="88" fill="none" stroke="${F.phase==='focus'?(c?c.color:'var(--acc)'):'var(--acc2)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${2*Math.PI*88}" stroke-dashoffset="${2*Math.PI*88*(1-pct)}" transform="rotate(-90 100 100)"/></svg>
-   <div style="position:absolute;text-align:center"><div class="tm" id="tm">${pad(m)}:${pad(s)}</div><div class="cap" id="tmsub">${F.phase==='focus'?(c?esc(c.name):'choose a course'):'stretch, water, eyes off the screen'}</div></div>
+   <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 17%;text-align:center;pointer-events:none"><div class="tm" id="tm">${pad(m)}:${pad(s)}</div><div class="cap" id="tmsub" title="${c?esc(c.name):''}" style="max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;font-size:clamp(11px,2.6vw,14px)">${F.phase==='focus'?(c?esc(c.name):'choose a course'):'stretch, water, eyes off the screen'}</div></div>
   </div>
   ${walker(pct,c?c.color:'var(--acc)')}
   <div class="row" style="margin-top:14px;justify-content:center">

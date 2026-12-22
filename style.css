@@ -99,7 +99,7 @@ a.plain{color:inherit;text-decoration:none}
 @media(max-width:700px){.lsr{grid-template-columns:1fr 1fr;padding:10px;border:1px solid var(--line);border-radius:10px}.lsr button{justify-self:end}}
 .hint{font-size:12.5px;color:var(--mute);line-height:1.45}
 .dline{margin:0 0 10px;font-size:13.5px;font-weight:600;color:var(--mute);display:flex;gap:10px;align-items:center}.dline span{font-size:12px;font-weight:600;color:var(--acc);background:var(--accbg);padding:3px 9px;border-radius:999px}
-.logo{width:26px;height:26px;vertical-align:-7px;margin-right:8px;border-radius:50%}
+.logo{width:34px;height:34px;flex:none;border-radius:9px}.wm{height:.8em;width:3.16em;flex:none;fill:currentColor}
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 .side{border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
 .brand{font-size:18px;font-weight:700;padding:0 10px 4px;display:flex;align-items:center;gap:10px}

@@ -490,7 +490,7 @@ V.signin=()=>pubNav('')+`
    <li>${'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>'}<span><b>Reads your timetable</b>Upload a photo, PDF, Excel or CSV of your classes.</span></li>
    <li>${'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'}<span><b>Hours go where they're needed</b>Harder courses, close exams and due work get more time.</span></li>
    <li>${'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>'}<span><b>Focus, then track it</b>A focus timer, missed-session rescheduling and honest weekly stats.</span></li>
-  </ul><div class="row" style="margin-top:24px"><button class="pri sgup" data-act="auth-go" data-m="up">Sign up free</button><button data-act="demo">Try the demo</button><button class="ghost" data-act="go" data-to="how">See how it works</button></div></div>
+  </ul><div class="row" style="margin-top:24px"><button class="pri sgup" data-act="auth-go" data-m="up">Sign up free</button><button data-act="demo">Try the demo</button><button class="ghost" data-act="go" data-to="how">See how it works</button></div><p class="cap" style="margin:14px 0 0;font-weight:400">Your file stays on your device. From your timetable, Dirasa saves only the classes you add.</p></div>
  <div class="sgc"><div class="scene-d">${studyScene()}</div>${CLOUD?authBox():`<h2>Sign in</h2><p class="muted" style="margin:6px 0 0">Sign in with your email.</p>
   <form id="signinForm" class="f"><label>Email<input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
   <button class="pri" type="submit" style="min-height:46px">Continue</button></form>`}
@@ -1415,7 +1415,8 @@ function hoopUp(){return `<div class="card hu" id="hoopUp">
   <p class="hu-tip">Drag the file, aim, and let go to shoot</p>
  </div>
  <div class="hu-rows"></div>
- <p class="muted hu-note">A photo or screenshot, PDF, Excel or CSV file. You check every class before it's added.</p></div>`}
+ <p class="muted hu-note">A photo or screenshot, PDF, Excel or CSV file. You check every class before it's added.</p>
+ <p class="muted hu-note">Your file stays on your device. From your timetable, Dirasa saves only the classes you add.</p></div>`}
 function huGeo(court){const c=court.getBoundingClientRect(),h=court.querySelector('.hu-hoop').getBoundingClientRect();return{c,rim:{x:h.left-c.left+h.width/2,y:h.top-c.top+h.height*75/132},w:h.width}}
 function huArc(p0,p2){const p1={x:(p0.x+p2.x)/2,y:Math.min(p0.y,p2.y)-Math.max(70,Math.abs(p0.x-p2.x)*.45)};return p1}
 function huAimDraw(court,p0){const g=huGeo(court),p2={x:g.rim.x,y:g.rim.y-4},p1=huArc(p0,p2),sv=court.querySelector('.hu-aim');sv.setAttribute('viewBox',`0 0 ${g.c.width} ${g.c.height}`);sv.querySelector('path').setAttribute('d',`M${p0.x} ${p0.y} Q${p1.x} ${p1.y} ${p2.x} ${p2.y}`);sv.classList.add('on')}

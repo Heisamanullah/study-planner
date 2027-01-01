@@ -617,7 +617,7 @@ V.home=()=>{const p=S.profile,d=new Date(),items=dayBusy(d),st=stats(),hr=d.getH
  const mon=ymd(monday()),weekPlanned=S.sessions.filter(s=>s.date>=mon&&s.date<=ymd(addD(monday(),6))).reduce((a,s)=>a+tm(s.end)-tm(s.start),0);
  const missed=S.sessions.filter(s=>s.status==='planned'&&(s.date<today()||(s.date===today()&&tm(s.end)<nowMin()-30)));
  return `
-<style>.hgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+<style>.hgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}.hgrid>.grid{display:flex;flex-direction:column;gap:18px}.hgrid>.grid>:last-child{flex:1}
 .agenda{padding:0;overflow:hidden}.agenda .hd{padding:18px 20px 10px;display:flex;justify-content:space-between;gap:10px;align-items:end;flex-wrap:wrap}
 @media(max-width:860px){.hgrid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.kpis div:nth-child(3){border-left:0}.kpis div:nth-child(n+3){border-top:1px solid var(--line)}}</style>
 <div class="top"><div><p class="dline">${d.toLocaleDateString(LANG==='en'?'en-GB':LOC(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<span>Week ${(()=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);return Math.ceil(((t-new Date(Date.UTC(t.getUTCFullYear(),0,1)))/864e5+1)/7)})()}</span></p><div class="row" style="gap:14px;flex-wrap:nowrap"><a href="#profile" style="text-decoration:none">${avatar('md')}</a><div><h1>${greet}${p.name?', '+esc(p.name.split(' ')[0]):''}.</h1><p style="margin:2px 0 0;font-weight:700;color:var(--acc)">Build a routine you can keep.</p><a href="#profile" class="setlink" data-act="goto-setup">Change your setup</a></div></div></div>
@@ -723,10 +723,10 @@ const MODES={pomodoro:{n:'Pomodoro',f:25,b:5},extended:{n:'Extended',f:50,b:10},
 let F={mode:'pomodoro',f:25,b:5,phase:'focus',left:25*60,running:false,end:0,courseId:'',taskId:'',focused:0,startedAt:null,cycles:0,full:false};
 let tick=null;
 V.focus=()=>{const m=Math.floor(F.left/60),s=F.left%60,tot=(F.phase==='focus'?F.f:F.b)*60,pct=1-F.left/tot,c=C(F.courseId),t=T(F.taskId);
- const hist=S.focus.slice().sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)).slice(0,8);
+ const hist=S.focus.slice().sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)).slice(0,4);
  return `
-<style>.fz{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
-.dial{display:grid;place-items:center;padding:30px 20px}
+<style>.fz{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}.fz>.grid{grid-template-rows:auto 1fr}
+.dial{display:grid;place-items:center;align-content:center;padding:30px 20px}
 .dial svg{width:min(320px,74vw);height:auto}
 @keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.055)}24%{transform:scale(1)}36%{transform:scale(1.035)}52%{transform:scale(1)}}
 @keyframes glow{0%,100%{opacity:.0}12%{opacity:.35}36%{opacity:.22}60%{opacity:0}}
@@ -756,7 +756,7 @@ V.focus=()=>{const m=Math.floor(F.left/60),s=F.left%60,tot=(F.phase==='focus'?F.
    <label>Course<select id="fcourse">${courseOpts(F.courseId,'No course')}</select></label>
    <label>Task<select id="ftask"><option value="">No specific task</option>${S.tasks.filter(x=>x.status!=='done'&&(!F.courseId||x.courseId===F.courseId)).map(x=>`<option value="${x.id}"${x.id===F.taskId?' selected':''}>${esc(x.title)}</option>`).join('')}</select></label>
   </section>
-  <section class="card"><h3>Recent sessions</h3><div class="lst" style="margin-top:8px">${hist.length?hist.map(h=>{const hc=C(h.courseId);return `<div><span class="dot" style="--c:${hc?hc.color:'var(--mute)'}"></span><span style="flex:1">${hc?esc(hc.name):'General'}<br><small class="muted">${pd(h.date).toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'})} · ${clk(h.start)} · ${MODES[h.mode]?MODES[h.mode].n:''}</small></span><b>${hrs(h.actual)}</b></div>`}).join(''):'<p class="muted">Your finished sessions will appear here.</p>'}</div></section>
+  <section class="card"><div class="row" style="justify-content:space-between"><h3>Recent sessions</h3><a href="#analytics" class="cap">Stats</a></div><div class="lst" style="margin-top:8px">${hist.length?hist.map(h=>{const hc=C(h.courseId);return `<div><span class="dot" style="--c:${hc?hc.color:'var(--mute)'}"></span><span style="flex:1">${hc?esc(hc.name):'General'}<br><small class="muted">${pd(h.date).toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'})} · ${clk(h.start)} · ${MODES[h.mode]?MODES[h.mode].n:''}</small></span><b>${hrs(h.actual)}</b></div>`}).join(''):'<p class="muted">Your finished sessions will appear here.</p>'}</div></section>
  </div>
 </div>
 ${F.full?`<div class="full" id="fullv"><div><p class="cap">${F.phase==='focus'?(c?esc(c.name):'focus'):'break'}${t?' · '+esc(t.title):''}</p><div class="heart${F.running&&F.phase==='focus'?' on':''}"><div class="tm" id="tm2" style="font-size:clamp(90px,22vw,180px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums">${pad(m)}:${pad(s)}</div></div><div class="row" style="justify-content:center;margin-top:20px">${F.running?'<button class="pri" data-act="f-pause">Pause</button>':'<button class="pri" data-act="f-start">Resume</button>'}<button data-act="f-full">Leave full screen</button></div></div></div>`:''}`};
@@ -1010,7 +1010,7 @@ function stCourse(D){const al={};allocation(+S.profile.weeklyHours).forEach(a=>a
   return {c,act,goal,pace,left,ses,gap,s,next,share:Math.round(act/tot*100)}}).sort((a,b)=>(a.s?a.s[3]:0)-(b.s?b.s[3]:0)||b.gap-a.gap||b.act-a.act)}
 const book=c=>`<span class="bk" style="--c:${c.color}" data-nt aria-hidden="true"><em>${esc((coverText(c)[0]||'').slice(0,5))}</em></span>`;
 function stCourses(L){const mx0=Math.max(1,...L.map(x=>x.act));
- return `<section class="tl crs"><h2>Courses</h2>${L.map(({c,act,goal,pace,s,next,ses,left,share})=>{const mx=goal?Math.max(goal,act):mx0,on=stC===c.id;return `<button class="cr${on?' on':''}" id="cs-${c.id}" data-act="st-course" data-id="${c.id}" aria-pressed="${on}">${book(c)}<span class="cr-n"><b data-nt>${esc(c.name)}</b><small>${next}</small></span><span class="cr-v" data-nt><b>${flu(act)}</b>${goal?` <small>/ ${fl(goal)}</small>`:''}</span><span class="cr-b" style="--c:${c.color}"><i data-k="cs${c.id}" data-w="${(act/mx*100).toFixed(1)}"></i>${goal&&pace<1?`<em style="inset-inline-start:${goal*pace/mx*100}%"></em>`:''}</span>${s?`<span class="stt ${s[0]}"><i aria-hidden="true">${s[2]}</i><span>${s[1]}</span></span>`:'<span></span>'}</button>${on?`<div class="cs-d"><dl><div><dt>Planned sessions kept</dt><dd data-nt>${ses.length?ses.filter(s=>s.status==='done').length+' / '+ses.length:'–'}</dd></div><div><dt>Task work left</dt><dd data-nt>${left?fl(left):'–'}</dd></div><div><dt>Share of your time</dt><dd data-nt>${share}%</dd></div></dl><div class="row"><button class="sm" data-act="edit-course" data-id="${c.id}">Edit</button><button class="sm pri" data-act="focus-course" data-id="${c.id}">Start focusing</button></div></div>`:''}`}).join('')}</section>`}
+ return `<section class="tl crs${L.length>6?' wide':''}"><h2>Courses</h2><div class="crl">${L.map(({c,act,goal,pace,s,next,ses,left,share})=>{const mx=goal?Math.max(goal,act):mx0,on=stC===c.id;return `<button class="cr${on?' on':''}" id="cs-${c.id}" data-act="st-course" data-id="${c.id}" aria-pressed="${on}">${book(c)}<span class="cr-n"><b data-nt>${esc(c.name)}</b><small>${next}</small></span><span class="cr-v" data-nt><b>${flu(act)}</b>${goal?` <small>/ ${fl(goal)}</small>`:''}</span><span class="cr-b" style="--c:${c.color}"><i data-k="cs${c.id}" data-w="${(act/mx*100).toFixed(1)}"></i>${goal&&pace<1?`<em style="inset-inline-start:${goal*pace/mx*100}%"></em>`:''}</span>${s?`<span class="stt ${s[0]}"><i aria-hidden="true">${s[2]}</i><span>${s[1]}</span></span>`:'<span></span>'}</button>${on?`<div class="cs-d"><dl><div><dt>Planned sessions kept</dt><dd data-nt>${ses.length?ses.filter(s=>s.status==='done').length+' / '+ses.length:'–'}</dd></div><div><dt>Task work left</dt><dd data-nt>${left?fl(left):'–'}</dd></div><div><dt>Share of your time</dt><dd data-nt>${share}%</dd></div></dl><div class="row"><button class="sm" data-act="edit-course" data-id="${c.id}">Edit</button><button class="sm pri" data-act="focus-course" data-id="${c.id}">Start focusing</button></div></div>`:''}`}).join('')}</div></section>`}
 /* the shape: one corner for each course. A corner reaches further out the longer you focus on that course, so the whole shape grows with your time.
    The thin outline is your goal for each course, or the period before when there is no goal to show */
 let rdP=null;
@@ -1149,19 +1149,16 @@ function weekly(){const mon=ymd(monday());const wk=S.focus.filter(f=>f.date>=mon
 let profEdit=false;
 V.profile=()=>{const p=S.profile,f=p.factors;if(!profEdit){const rows=[['Email',p.email],['Country',p.country],['University',p.uni],['Programme',p.programme],['Level and semester',p.semester]];
  const pref=[['Day','Up at '+clk(p.wake)+', asleep by '+clk(p.sleep)],['Study','About '+p.weeklyHours+' hours a week'+(+p.perDay?' ('+p.perDay+(+p.perDay===1?' session':' sessions')+' a day)':'')+', '+durText(p.sessionLen)+' sessions, '+durText(p.breakLen)+' breaks, '+periodsText(p)],['Study days',DAYS.filter((_,i)=>p.studyDays[i]).join(', ')||'none'],['Planning',{hybrid:'Plan it with me (hybrid)',auto:'Plan it for me (automatic)',manual:'I plan myself (manual)'}[p.mode]],['Prayer times',prays(p)?'On, '+(p.prayer.city||'custom location'):'Off'],['Courses',S.courses.length+' courses, '+S.lectures.length+' classes a week'],['Weekly activities',S.routines.map(r=>r.label+' ('+r.days.map(d=>DAYS[d]).join(', ')+')').join(', ')||'None']];
- return `<style>.pv{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}.pvh{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.pvh h2{font-size:26px}
- .dl{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr);column-gap:24px;margin:14px 0 0}.dl dt,.dl dd{padding:10px 0;border-top:1px solid var(--line);margin:0;font-size:14px}.dl dt{color:var(--mute)}
- @media(max-width:860px){.pv{grid-template-columns:1fr}}</style>
- <div class="top"><h1>Profile</h1><div class="row"><button data-act="prof-edit">Edit profile</button><button class="ghost" data-act="signout">Sign out</button></div></div>
- <div class="pv"><section class="card"><div class="pvh">${avatar('lg')}<div><h2>${esc(p.name||'Your name')}</h2><p class="muted" style="margin:2px 0 0">${esc([p.programme,p.uni].filter(Boolean).join(' · ')||'Add your university and programme')}</p></div></div>
-  <dl class="dl">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v||'—')}</dd>`).join('')}</dl></section>
- <section class="card"><h3>Study preferences</h3><dl class="dl">${pref.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><div class="row" style="margin-top:16px"><button class="sm" data-act="redo-setup">Change your setup</button><button class="sm ghost" data-act="clear-plan">Clear planned study sessions</button></div></section></div>
+ const all=[...rows,pref[5],...pref.slice(0,5),pref[6]];
+ return `<div class="top"><h1>Profile</h1><div class="row"><button data-act="prof-edit">Edit profile</button><button class="ghost" data-act="signout">Sign out</button></div></div>
+ <section class="card"><div class="pvh">${avatar('lg')}<div><h2>${esc(p.name||'Your name')}</h2><p class="muted" style="margin:2px 0 0">${esc([p.programme,p.uni].filter(Boolean).join(' · ')||'Add your university and programme')}</p></div><div class="row"><button class="sm" data-act="redo-setup">Change your setup</button><button class="sm ghost" data-act="clear-plan">Clear planned study sessions</button></div></div>
+ <dl class="dl2">${all.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v||'—')}</dd></div>`).join('')}</dl></section>
  ${leisureCard()}
  <section class="card" style="margin-top:18px"><h3>Your data</h3><p class="muted">Saved under ${esc(p.email)}.</p>
  <div class="row"><button class="sm" data-act="backup">Copy a backup</button><button class="sm" data-act="import">Restore a backup</button><button class="sm ghost" data-act="reset" style="color:var(--warn)">Erase everything</button>${CLOUD&&!DEMO&&AU.user?'<button class="sm ghost" data-act="del-account" style="color:var(--warn)">Delete my account</button>':''}</div><p class="cap" style="margin:14px 0 0;font-weight:400">${legalLinks()}</p></section>`}
  return `
 <div class="top"><h1>Edit profile</h1><button class="ghost" data-act="prof-done">Cancel</button></div>
-<form id="profForm" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start">
+<form id="profForm" class="pe"><div class="pe-c">
  <section class="card f"><h3>You</h3>
   <div class="row" style="gap:16px">${avatar('lg')}<div class="row"><label class="btnf" style="cursor:pointer">${p.photo?'Change photo':'Add a photo'}<input type="file" id="photoIn" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>${p.photo?'<button type="button" class="sm ghost" data-act="rm-photo">Remove</button>':''}<small class="muted" style="width:100%">Shrunk to a small square, about 5 KB.</small></div></div>
   <label>Name (optional)<input name="name" value="${esc(p.name)}"></label>
@@ -1171,6 +1168,12 @@ V.profile=()=>{const p=S.profile,f=p.factors;if(!profEdit){const rows=[['Email',
   <label>Language${langSelect('applang')}</label>
   <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="meals"${p.meals?' checked':''}>Keep lunch (12:30) and dinner (19:00) free</label>
  </section>
+ <section class="card f"><h3>Faith and weekly activities</h3>
+  ${faithBlock(p,true)}
+  ${prays(p)?`<p class="muted" style="margin:0;font-size:13.5px">Today: ${(()=>{const t=prayerTimes(new Date(),p.prayer);return PRAYERS.map(n=>n+' '+clk(t[n])).join(' · ')})()}</p>`:''}
+  <div><div class="row" style="justify-content:space-between"><b>Weekly activities</b><button type="button" class="sm" data-act="add-routine">Add</button></div>${routineList()}</div>
+ </section>
+</div><div class="pe-c">
  <section class="card f"><h3>Study rhythm</h3>
   ${perDayPick(p)}<div class="two"><label>Hours per week<input type="number" name="weeklyHours" min="1" max="80" step="0.5" value="${p.weeklyHours}"${+p.perDay?' readonly':''}></label><label>Max hours a day<input type="number" name="dailyMax" min="1" max="12" value="${p.dailyMax}"></label></div>
   <div class="three"><label>Session length${cb('sessionLen','slen',durText(p.sessionLen),'e.g. 1 hour')}</label><label>Break after each${cb('breakLen','blen',durText(p.breakLen),'e.g. 15 min')}</label><label>Sessions in a row (max)<input type="number" name="maxConsec" min="1" max="5" value="${p.maxConsec}"></label></div>
@@ -1181,11 +1184,7 @@ V.profile=()=>{const p=S.profile,f=p.factors;if(!profEdit){const rows=[['Email',
  <section class="card f"><h3>What matters when planning</h3><p class="muted" style="margin:0;font-size:13.5px">How much each factor shifts hours between courses.</p>
   ${[['weight','Course weight'],['difficulty','Difficulty'],['confidence','Low confidence'],['deadline','Upcoming deadlines'],['exam','Exam proximity']].map(([k,n])=>`<label>${n} <output id="o-${k}">${f[k]}</output><input type="range" name="f-${k}" min="0" max="50" value="${f[k]}" data-out="o-${k}"></label>`).join('')}
  </section>
- <section class="card f"><h3>Faith and weekly activities</h3>
-  ${faithBlock(p,true)}
-  ${prays(p)?`<p class="muted" style="margin:0;font-size:13.5px">Today: ${(()=>{const t=prayerTimes(new Date(),p.prayer);return PRAYERS.map(n=>n+' '+clk(t[n])).join(' · ')})()}</p>`:''}
-  <div><div class="row" style="justify-content:space-between"><b>Weekly activities</b><button type="button" class="sm" data-act="add-routine">Add</button></div>${routineList()}</div>
- </section>
+</div>
  <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">Save preferences</button></div>
 </form>
 `};

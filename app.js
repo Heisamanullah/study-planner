@@ -355,10 +355,10 @@ function planTask(t){const td=today(),end=t.due||ymd(addD(new Date(),7));const b
  save();return S.sessions.length-before}
 
 /* ---------- icons + nav ---------- */
-const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',timetable:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',tasks:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',courses:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',analytics:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'};
-const VIEWS=[['home','Home'],['timetable','Calendar'],['tasks','Tasks'],['focus','Focus'],['courses','Courses'],['analytics','Stats'],['profile','Profile']];const EXTRA=['about'];
+const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',timetable:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',tasks:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',courses:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',analytics:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',notes:'<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7z"/><path d="M10 20.5h4"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'};
+const VIEWS=[['home','Home'],['timetable','Calendar'],['tasks','Tasks'],['focus','Focus'],['courses','Courses'],['analytics','Stats'],['profile','Profile']];const EXTRA=['about','wrap','notes'];
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';
-function drawNav(cur){const A=([k,n])=>'<a href="#'+k+'" class="'+(k===cur?'on':'')+'">'+icon(k)+n+'</a>';$('#nav').innerHTML='<div class="grp">My desk</div>'+VIEWS.slice(0,3).map(A).join('')+'<div class="grp">Study</div>'+VIEWS.slice(3,6).map(A).join('')+'<div class="grp">You</div>'+A(VIEWS[6]);
+function drawNav(cur){if(cur==='wrap')cur='analytics';const nn=noteBell(),A=([k,n])=>'<a href="#'+k+'" class="'+(k===cur?'on':'')+'">'+icon(k)+n+(k==='notes'&&nn?'<em data-nt>'+nn+'</em>':'')+'</a>';$('#nav').innerHTML='<div class="grp">My desk</div>'+VIEWS.slice(0,3).map(A).join('')+A(['notes','Notifications'])+'<div class="grp">Study</div>'+VIEWS.slice(3,6).map(A).join('')+'<div class="grp">You</div>'+A(VIEWS[6]);
  $('#bnav').innerHTML=VIEWS.slice(0,4).concat([['courses','Courses']]).map(([k,n])=>'<a href="#'+k+'" class="'+(k===cur?'on':'')+'">'+icon(k)+n+'</a>').join('')}
 
 /* ---------- sheet ---------- */
@@ -621,7 +621,7 @@ V.home=()=>{const p=S.profile,d=new Date(),items=dayBusy(d),st=stats(),hr=d.getH
 <div class="top"><div><p class="dline">${d.toLocaleDateString(LANG==='en'?'en-GB':LOC(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<span>Week ${(()=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);return Math.ceil(((t-new Date(Date.UTC(t.getUTCFullYear(),0,1)))/864e5+1)/7)})()}</span></p><div class="row" style="gap:14px;flex-wrap:nowrap"><a href="#profile" style="text-decoration:none">${avatar('md')}</a><div><h1>${greet}${p.name?', '+esc(p.name.split(' ')[0]):''}.</h1><p style="margin:2px 0 0;font-weight:700;color:var(--acc)">Build a routine you can keep.</p><a href="#profile" class="setlink" data-act="goto-setup">Change your setup</a></div></div></div>
 <div class="row"><button data-act="quick-task">Add a task</button><button class="pri" data-act="go-focus">${next?'Focus on '+esc(next.title):'Start a focus session'}</button></div></div>
 <div class="kpis"><div><i>Today's focus</i><b>${hrs(st.today)}</b><span>${sess.filter(x=>x.status==='done').length} of ${sess.length} blocks done</span></div><div><i>This week</i><b>${hrs(st.week)} <small style="font-size:18px;color:var(--mute)">/ ${p.weeklyHours}h</small></b><span>of your target</span></div><div><i>Streak</i><b>${st.streak}</b><span>day${st.streak===1?'':'s'} in a row</span></div><div><i>On your plate</i><b>${S.tasks.filter(t=>t.status!=='done').length}</b><span>open tasks</span></div></div>
-<div class="hgrid">
+${wrStrip()}<div class="hgrid">
  <section class="card agenda"><div class="spiral"></div><div class="hd"><div><h2>Today</h2><span class="cap">${sess.length} study block${sess.length===1?'':'s'} · ${hrs(sess.reduce((a,s)=>a+s.end-s.start,0))} planned</span></div><a href="#timetable" class="pill">Open the week</a></div>
   ${items.length?items.map(i=>itemRow(i,{date:today()})).join(''):'<p style="padding:0 20px 20px" class="muted">Nothing planned today.</p>'}
   ${!sess.length?`<div style="padding:16px 20px;border-top:1px solid var(--line)" class="row"><span class="muted" style="flex:1">No study sessions yet this week.</span><button class="grn sm" data-act="generate">Generate my week</button></div>`:''}
@@ -855,29 +855,137 @@ function cFilter(){const q=(($('#csearch')||{}).value||'').trim().toLowerCase();
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='csearch')cFilter()});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='k'||e.key==='K')&&S.onboarded){e.preventDefault();const go=()=>{const i=$('#csearch');if(i){i.focus();i.select()}};if(route!=='courses'){location.hash='courses';setTimeout(go,60)}else go()}});
 
+/* ---------- shared focus helpers ---------- */
+/* months here are always the Gregorian ones, also where the language's own calendar differs */
+const GLOC=()=>LOC()+'-u-ca-gregory';
+const fl=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+'h'+(r?' '+r+'m':''):r+'m'};
+const fCourse=f=>{const t=f.taskId&&T(f.taskId);return C(f.courseId)||(t&&C(t.courseId))||null};
+const fIn=(a,b)=>S.focus.filter(f=>f.date>=a&&f.date<=b&&+f.actual>0);
+const fSum=l=>l.reduce((a,f)=>a+(+f.actual||0),0);
+const fBy=l=>{const m=new Map();l.forEach(f=>{const c=fCourse(f),k=c?c.id:'';const o=m.get(k)||{c,m:0};o.m+=+f.actual;m.set(k,o)});return [...m.values()].sort((a,b)=>b.m-a.m)};
+const fCol=c=>c?c.color:'#7c8791',fName=c=>c?esc(c.name):'General';
+
+/* ---------- focus week: every session drawn at the time of day it happened ---------- */
+let fsOff=0;
+function focusWeek(){const mon=monday(fsOff),days=[...Array(7)].map((_,i)=>addD(mon,i)),all=fIn(ymd(mon),ymd(days[6])),td=today(),p=S.profile,st=stats();
+ const ends=all.map(f=>Math.min(1440,tm(f.start)+ +f.actual)),lo=Math.floor(Math.min(480,...all.map(f=>tm(f.start)))/120)*120,hi=Math.min(1440,Math.ceil(Math.max(1200,...ends)/120)*120),W=hi-lo;
+ const step=W>840?240:180,ticks=[];for(let t=lo;t<hi-60;t+=step)ticks.push(t);
+ const tot=fSum(all),timed=all.filter(f=>f.mode!=='logged'),goalD=(+p.weeklyHours||0)*60/Math.max(1,p.studyDays.filter(Boolean).length),goalW=(+p.weeklyHours||0)*60;
+ const bar=(v,g)=>g?`<span class="fs-g"><i style="width:${Math.min(100,v/g*100)}%"></i></span>`:'';
+ const sd=d=>d.toLocaleDateString(GLOC(),{day:'numeric',month:'short'});
+ return `<section class="card fs"><div class="fs-h"><div><h3>When you studied</h3><p class="cap">Each block is one session, placed at the time you did it.</p></div>
+  <div class="stepper"><button class="sm" data-act="fs-go" data-n="-1" aria-label="Previous">‹</button><b data-nt>${sd(mon)} – ${sd(days[6])}</b><button class="sm" data-act="fs-go" data-n="1" aria-label="Next"${fsOff>=0?' disabled':''}>›</button></div></div>
+ <div class="fs-b"><div class="fs-t">${days.map(d=>{const ds=ymd(d),l=all.filter(f=>f.date===ds);return `<div class="fs-r${ds===td?' now':''}"><span data-nt>${d.toLocaleDateString(GLOC(),{weekday:'short'})}</span><div class="fs-l">${l.map(f=>{const s=tm(f.start),e=Math.min(hi,s+ +f.actual),c=fCourse(f);return `<i style="inset-inline-start:${(s-lo)/W*100}%;width:${Math.max(.8,(e-s)/W*100)}%;background:${fCol(c)}" title="${c?esc(c.name)+' · ':''}${clk(s)} · ${fl(f.actual)}"></i>`}).join('')}</div><b data-nt>${l.length?fl(fSum(l)):''}</b></div>`}).join('')}
+   <div class="fs-r fs-x" aria-hidden="true" data-nt><span></span><div class="fs-l">${ticks.map(t=>`<small style="inset-inline-start:${(t-lo)/W*100}%">${is12()?ft12(t):ft(t)}</small>`).join('')}</div><b></b></div>
+   ${all.length?`<ul class="ckey">${fBy(all).map(x=>`<li><i style="background:${fCol(x.c)}"></i><span>${fName(x.c)}</span><b data-nt>${fl(x.m)}</b></li>`).join('')}</ul>`:'<p class="muted">No focus time here yet. Finish a session on the Focus page and it shows up.</p>'}</div>
+  <dl class="led"><div><dt>Today</dt><dd data-nt>${fl(st.today)}${goalD?` <small>/ ${fl(goalD)}</small>`:''}</dd>${bar(st.today,goalD)}</div>
+   <div><dt>Week</dt><dd data-nt>${fl(tot)}${goalW?` <small>/ ${fl(goalW)}</small>`:''}</dd>${bar(tot,goalW)}</div>
+   <div><dt>Streak</dt><dd>${st.streak} ${st.streak===1?'day':'days'}</dd></div>
+   <div><dt>Average session</dt><dd data-nt>${all.length?fl(tot/all.length):'–'}</dd></div>
+   <div><dt>Timers finished in full</dt><dd data-nt>${timed.length?timed.filter(f=>f.completed).length+' / '+timed.length:'–'}</dd></div></dl></div></section>`}
+
+/* ---------- wrap: a month or a year of focus on one page ---------- */
+let wrView='month',wrOff=null,wrDay='';
+function wrRange(v,off){const n=new Date();return v==='year'?[new Date(n.getFullYear()+off,0,1),new Date(n.getFullYear()+off,11,31)]:[new Date(n.getFullYear(),n.getMonth()+off,1),new Date(n.getFullYear(),n.getMonth()+off+1,0)]}
+const wrHas=(v,off)=>{const [a,b]=wrRange(v,off);return fIn(ymd(a),ymd(b)).length>0};
+/* in the first week of a new month (or January) the finished one is the one worth opening */
+function wrStart(v){wrView=v;wrDay='';const n=new Date();wrOff=(v==='year'?n.getMonth()===0:n.getDate()<=7)&&wrHas(v,-1)?-1:0}
+function wrData(){const [a,b]=wrRange(wrView,wrOff),A=ymd(a),B=ymd(b),l=fIn(A,B),td=today(),day={},H={};
+ l.forEach(f=>{(day[f.date]=day[f.date]||[]).push(f);const k=periodOf(tm(f.start));H[k]=(H[k]||0)+ +f.actual});
+ const sum={};for(const k in day)sum[k]=fSum(day[k]);
+ let run=0,best=0;for(let d=new Date(a);d<=b;d=addD(d,1)){run=(sum[ymd(d)]||0)>=10?run+1:0;best=Math.max(best,run)}
+ const top=Object.keys(sum).sort((x,y)=>sum[y]-sum[x])[0]||'',per=Object.keys(H).sort((x,y)=>H[y]-H[x])[0];
+ const ses=S.sessions.filter(s=>s.kind!=='leisure'&&s.date>=A&&s.date<=B&&(s.date<td||s.status==='done'));
+ const [pa,pb]=wrRange(wrView,wrOff-1),prev=fSum(fIn(ymd(pa),ymd(pb))),tot=fSum(l);
+ return {a,b,l,day,sum,run:best,top,per:per?PERIODS.find(x=>x[0]===per)[1]:'',tot,len:Math.round((b-a)/864e5)+1,n:Object.keys(sum).length,kept:ses.filter(s=>s.status==='done').length,ses:ses.length,diff:B<td&&prev?tot-prev:null,by:fBy(l),
+  title:wrView==='year'?String(a.getFullYear()):a.toLocaleDateString(GLOC(),{month:'long',year:'numeric'})}}
+const wrSize=(m,mx)=>Math.round(24+60*Math.sqrt(Math.min(1,m/mx)));
+const wrMax=w=>Math.max(120,...Object.values(w.sum));
+function wrRows(w){const d=w.top&&pd(w.top);return [['Focus time',fl(w.tot)],['Days studied',w.n+' / '+w.len],['Best day',d?d.toLocaleDateString(GLOC(),{day:'numeric',month:'short'})+', '+fl(w.sum[w.top]):'–'],['Longest run',w.run+(w.run===1?' day':' days'),1],['Favourite time',w.per||'–',1],
+ ...(w.ses?[['Planned sessions kept',w.kept+' / '+w.ses]]:[]),...(w.diff!==null?[[wrView==='year'?'Change from the year before':'Change from the month before',(w.diff<0?'−':'+')+fl(Math.abs(w.diff))]]:[])]}
+V.wrap=()=>{if(wrOff===null)wrStart('month');const w=wrData(),mx=wrMax(w),td=today();let cal;
+ if(wrView==='month'){const lead=di(w.a);cal=`<div class="wr-cal"><div class="wr-wd" data-nt aria-hidden="true">${[0,1,2,3,4,5,6].map(i=>`<span>${addD(monday(),i).toLocaleDateString(GLOC(),{weekday:'short'})}</span>`).join('')}</div><div class="wr-g">${'<span></span>'.repeat(lead)}${[...Array(w.len)].map((_,i)=>{const d=addD(w.a,i),ds=ymd(d),m=w.sum[ds]||0;
+   return m?`<button class="wr-c${ds===wrDay?' on':''}${ds===td?' now':''}" data-act="wr-day" data-d="${ds}" aria-pressed="${ds===wrDay}" aria-label="${d.toLocaleDateString(GLOC(),{day:'numeric',month:'long'})}, ${fl(m)}" data-nt><small>${i+1}</small><i style="--s:${wrSize(m,mx)}%;background:${fCol(fBy(w.day[ds])[0].c)}"></i></button>`:`<span class="wr-c${ds===td?' now':''}" data-nt><small>${i+1}</small></span>`}).join('')}</div></div>
+   ${wrDay&&w.day[wrDay]?`<p class="wr-say" role="status" data-nt><b>${pd(wrDay).toLocaleDateString(GLOC(),{weekday:'long',day:'numeric',month:'long'})}</b>${fBy(w.day[wrDay]).map(x=>`<span><i style="background:${fCol(x.c)}"></i>${x.c?esc(x.c.name):esc(trOne('General')||'General')} ${fl(x.m)}</span>`).join('')}</p>`:'<p class="cap">A bigger mark means more focus time. Its colour is the course you studied most. Tap a day for details.</p>'}`}
+ else cal=`<div class="wr-y">${[...Array(12)].map((_,m)=>{const a=new Date(w.a.getFullYear(),m,1),n=new Date(w.a.getFullYear(),m+1,0).getDate();let t=0;const g=[...Array(n)].map((_,i)=>{const v=w.sum[ymd(addD(a,i))]||0;t+=v;return v?`<i style="opacity:${(.3+.7*Math.min(1,v/mx)).toFixed(2)}"></i>`:'<i class="z"></i>'}).join('');
+   return `<button class="wr-m" data-act="wr-month" data-m="${m}" data-nt${t?'':' disabled'}><b>${a.toLocaleDateString(GLOC(),{month:'short'})}</b><small>${t?fl(t):''}</small><span class="wr-mg" aria-hidden="true">${'<s></s>'.repeat(di(a))}${g}</span></button>`}).join('')}</div><p class="cap">Each square is a day; darker means more focus time. Tap a month to open it.</p>`;
+ return `<div class="wr-top"><div><a href="#analytics" class="cap">Stats</a><h1 data-nt>${esc(w.title)}</h1></div>
+  <div class="row"><div class="seg">${[['month','Month'],['year','Year']].map(([k,n])=>`<button data-act="wr-view" data-k="${k}" class="${wrView===k?'on':''}" aria-pressed="${wrView===k}">${n}</button>`).join('')}</div>
+  <div class="stepper"><button class="sm" data-act="wr-go" data-n="-1" aria-label="Previous">‹</button><button class="sm" data-act="wr-go" data-n="1" aria-label="Next"${wrOff>=0?' disabled':''}>›</button></div></div></div>
+ <div class="wr"><section class="card">${cal}</section>
+ <section class="wr-side">${w.l.length?`<dl class="led">${wrRows(w).map(([k,v,t])=>`<div><dt>${k}</dt><dd${t?'':' data-nt'}>${v}</dd></div>`).join('')}</dl>
+  <h3>Where the time went</h3><div class="wr-rib" aria-hidden="true">${w.by.map(x=>`<i style="flex:${x.m};background:${fCol(x.c)}"></i>`).join('')}</div>
+  <ul class="ckey col">${w.by.map(x=>`<li><i style="background:${fCol(x.c)}"></i><span>${fName(x.c)}</span><b data-nt>${fl(x.m)}</b></li>`).join('')}</ul>
+  <button class="pri" data-act="wr-save">Save as picture</button>`:`<h3>Nothing to wrap up yet</h3><p class="muted">No focus time here yet. Finish a session on the Focus page and it shows up.</p><button class="pri" data-act="go-focus">Start focusing</button>`}</section></div>`};
+/* the same page as a picture, drawn by hand so nothing has to be downloaded */
+function wrPicture(){const w=wrData(),W=1080,H=1350,P=80,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),cs=getComputedStyle(document.documentElement),dark=curBg()==='black',v=(n,d)=>dark?d:(cs.getPropertyValue(n).trim()||d);
+ const ink=v('--ink','#14161b'),mute=v('--mute','#6b7280'),line=v('--line','#e6e8ec'),acc=dark?'#14161b':v('--acc','#2a9bc5'),soft=v('--soft','#f5f6f8'),rtl=RTL.includes(LANG),tr=s=>trOne(s)||s,F=(s,wt)=>{x.font=wt+' '+s+'px "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif'};
+ const X=p=>rtl?W-p:p,put=(s,p,y,end)=>{x.textAlign=(end?!rtl:rtl)?'right':'left';x.fillText(s,X(p),y)},cut=(s,mw)=>{if(x.measureText(s).width<=mw)return s;while(s.length>1&&x.measureText(s+'…').width>mw)s=s.slice(0,-1);return s+'…'},dot=(cx,cy,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()};
+ x.direction=rtl?'rtl':'ltr';x.fillStyle=v('--paper','#ffffff');x.fillRect(0,0,W,H);x.fillStyle=ink;F(76,700);put(w.title,P,140);const mx=wrMax(w);let y=200;
+ if(wrView==='month'){const c=(W-2*P)/7,lead=di(w.a),nr=Math.ceil((w.len+lead)/7),ch=Math.min(126,650/nr);for(let i=0;i<w.len;i++){const k=i+lead,cx=X(P+c*(k%7+.5)),cy=y+ch*(Math.floor(k/7)+.5),m=w.sum[ymd(addD(w.a,i))]||0;
+   if(m)dot(cx,cy,wrSize(m,mx)/100*50,fCol(fBy(w.day[ymd(addD(w.a,i))])[0].c));else{x.fillStyle=mute;F(22,500);x.textAlign='center';x.fillText(i+1,cx,cy+8)}}y+=ch*nr+40}
+ else{const c=(W-2*P)/4,s=24;for(let m=0;m<12;m++){const a=new Date(w.a.getFullYear(),m,1),n=new Date(w.a.getFullYear(),m+1,0).getDate(),bx=P+c*(m%4),by=y+224*Math.floor(m/4);x.fillStyle=mute;F(24,600);put(a.toLocaleDateString(GLOC(),{month:'short'}),bx,by+10);
+   for(let i=0;i<n;i++){const k=i+di(a),q=w.sum[ymd(addD(a,i))]||0,px=bx+(k%7)*(s+5);x.globalAlpha=q?.3+.7*Math.min(1,q/mx):1;x.fillStyle=q?acc:soft;x.fillRect(rtl?W-px-s:px,by+26+Math.floor(k/7)*(s+3),s,s)}x.globalAlpha=1}y+=690}
+ const rows=wrRows(w).slice(0,5),colW=(W-2*P-60)/2;rows.forEach(([k,q,t],i)=>{const yy=y+30+i*62;x.fillStyle=mute;F(25,500);put(cut(tr(k),colW*.55),P,yy);x.fillStyle=ink;F(27,700);put(t?tr(q):rtl&&!/[\u0600-\u06ff]/.test(q)?'\u2066'+q+'\u2069':q,P+colW,yy,1);x.fillStyle=line;x.fillRect(rtl?W-P-colW:P,yy+20,colW,2)});
+ w.by.slice(0,5).forEach((o,i)=>{const yy=y+30+i*62,p0=P+colW+60;dot(X(p0+10),yy-9,10,fCol(o.c));x.fillStyle=ink;F(25,500);put(cut(o.c?o.c.name:tr('General'),colW-180),p0+34,yy);F(27,700);put(fl(o.m),W-P,yy,1)});
+ x.fillStyle=ink;F(28,700);put('Dirasa',P,H-60);x.fillStyle=mute;F(24,500);put('dirasaplanner.com',W-P,H-60,1);
+ cv.toBlob(b=>b&&saveFile('dirasa-wrap-'+(wrView==='year'?w.a.getFullYear():ymd(w.a).slice(0,7))+'.png',b,'image/png'),'image/png')}
+
+/* ---------- notifications: one list per week. It is kept on this device only, and a new Monday throws the old list away ---------- */
+let noteDemo=null,noteFresh=new Set();
+function noteLoad(){const wk=ymd(monday());let o=noteDemo;if(!DEMO)try{o=JSON.parse(localStorage.getItem('isp-notes:'+S.profile.email)||'null')}catch(e){o=null}
+ return o&&o.week===wk&&Array.isArray(o.items)?o:{week:wk,items:[],old:!!o}}
+function noteStore(o){if(DEMO)noteDemo=o;else try{localStorage.setItem('isp-notes:'+S.profile.email,JSON.stringify(o))}catch(e){}}
+const unmarked=()=>S.sessions.filter(s=>s.status==='planned'&&(s.date<today()||(s.date===today()&&tm(s.end)<nowMin()-30)));
+/* what a saved entry says right now; null once it no longer applies */
+function noteView(x){const r=String(x.ref||''),n=+x.n||0,td=today(),go=(l,a,id)=>({l,a,id:id||''});
+ if(x.kind==='recap')return{t:'New week, new list',b:n?`Last week you focused for ${fl(n)}.`:'Last week\'s notifications were cleared.'};
+ if(x.kind==='wrap'||x.kind==='year'){if(!/^\d{4}-\d{2}$/.test(r))return null;const d=pd(r+'-01');return{t:`Your ${x.kind==='year'?d.getFullYear():d.toLocaleDateString(GLOC(),{month:'long'})} wrap is ready`,b:x.kind==='year'?'See your whole year of studying on one page.':'See your whole month of studying on one page.',go:go('Open','wr-open',x.kind==='year'?'year':'month')}}
+ if(x.kind==='streak')return x.date===td&&stats().today<10?{t:`Keep your ${n} day streak`,b:'Focus for 10 minutes before the day ends.',go:go('Start focusing','go-focus')}:null;
+ if(x.kind==='run')return{t:`${n} days in a row`,b:'You have studied every day without a gap.'};
+ if(x.kind==='goal')return{t:'Weekly goal reached',b:`You focused for ${fl(stats().week)} this week.`};
+ if(x.kind==='missed'){const m=unmarked().length;return m?{t:m===1?'1 session to mark':`${m} sessions to mark`,b:'Did you do them? Mark them so your plan stays right.',go:go('Review','review-missed')}:null}
+ if(x.kind==='due'){const t=T(r);if(!t||t.status==='done'||!t.due)return null;const d=daysBetween(td,t.due);return d>1?null:{t:esc(t.title),nt:1,w:1,b:d<0?'Overdue':d?'Due tomorrow':'Due today',go:go('Open','edit-task',t.id)}}
+ if(x.kind==='exam'){const c=C(r);if(!c||!c.exam)return null;const d=daysBetween(td,c.exam);return d<0||d>7?null:{t:esc(c.name),nt:1,w:d<3,b:d===0?'Exam today':d===1?'Exam tomorrow':`Exam in ${d} days`,go:go('Start focusing','focus-course',c.id)}}
+ return null}
+function noteSync(){const o=noteLoad(),td=today(),n=new Date(),st=stats(),have=new Set(o.items.map(x=>x.id)),k0=o.items.length;
+ const add=(id,kind,ref,num)=>{if(have.has(id))return;have.add(id);o.items.push({id,kind,ref:ref||'',n:num||0,date:td,read:false})};
+ const lw=fSum(fIn(ymd(monday(-1)),ymd(addD(monday(),-1))));if(lw||o.old)add('recap','recap','',lw);
+ if(n.getDate()<=7&&wrHas('month',-1)){const r=ymd(wrRange('month',-1)[0]).slice(0,7);add('wrap-'+r,'wrap',r);if(n.getMonth()===0)add('year-'+r,'year',r)}
+ if(st.streak&&st.today<10)add('streak-'+td,'streak','',st.streak);if(st.today>=10&&[3,7,14,21,30,50,75,100,150,200,300,365].includes(st.streak))add('run-'+st.streak,'run','',st.streak);
+ if(+S.profile.weeklyHours&&st.week>=S.profile.weeklyHours*60)add('goal','goal');if(unmarked().length)add('missed','missed');
+ S.tasks.forEach(t=>{if(t.status!=='done'&&t.due){const d=daysBetween(td,t.due);if(d<=1&&d>=-7)add('due-'+t.id,'due',t.id)}});
+ S.courses.forEach(c=>{if(c.exam){const d=daysBetween(td,c.exam);if(d>=0&&d<=7)add('exam-'+c.id,'exam',c.id)}});
+ if(o.items.length!==k0)noteStore(o);return o}
+const noteList=()=>noteSync().items.map(x=>({x,v:noteView(x)})).filter(y=>y.v);
+function noteOpen(){const o=noteSync();let ch=0;o.items.forEach(x=>{if(!x.read&&noteView(x)){noteFresh.add(x.id);x.read=true;ch=1}});if(ch)noteStore(o)}
+function noteBell(){const b=$('#mbell'),n=S.onboarded?noteList().filter(y=>!y.x.read).length:0;if(b)b.innerHTML=icon('notes')+(n?`<em data-nt>${n}</em>`:'');return n}
+V.notes=()=>{const all=noteList().sort((a,b)=>b.x.date.localeCompare(a.x.date)||(b.v.w?1:0)-(a.v.w?1:0)),td=today(),k=di(new Date()),left=7-k;
+ const row=({x,v})=>`<li class="${noteFresh.has(x.id)?'new':''}"><div><b${v.nt?' data-nt':''}>${v.t}</b><p${v.w?' class="w"':''}>${v.b}</p></div>${v.go?`<button class="sm" data-act="${v.go.a}" data-id="${esc(v.go.id)}">${v.go.l}</button>`:''}</li>`;
+ const grp=(n,l)=>l.length?`<h3>${n}</h3><ul class="nt-l">${l.map(row).join('')}</ul>`:'';
+ return `<div class="nt"><h1>Notifications</h1>
+ <div class="nt-w"><div class="nt-d" data-nt aria-hidden="true">${[0,1,2,3,4,5,6].map(i=>`<span class="${i<k?'p':i===k?'p on':''}"><i></i>${addD(monday(),i).toLocaleDateString(GLOC(),{weekday:'narrow'})}</span>`).join('')}</div>
+  <p><b>${left===1?'Clears tomorrow':`Clears in ${left} days`}</b><span>This list is deleted every Monday and starts again for the new week.</span></p></div>
+ ${grp('Today',all.filter(y=>y.x.date===td))}${grp('Earlier this week',all.filter(y=>y.x.date!==td))}</div>`};
+/* a quiet strip on Home while a finished month or year is waiting to be opened */
+function wrStrip(){const l=noteList().filter(y=>/^(wrap|year)$/.test(y.x.kind)&&!y.x.used),y=l.find(y=>y.x.kind==='year')||l[0];return y?`<div class="wr-strip"><div><b>${y.v.t}</b><span>${y.v.b}</span></div><button class="sm" data-act="wr-open" data-id="${y.v.go.id}">Open</button></div>`:''}
+
 /* analytics */
 V.analytics=()=>{const mon=monday(),wd=[...Array(7)].map((_,i)=>ymd(addD(mon,i)));
  const per=S.courses.map(c=>({c,plan:S.sessions.filter(s=>wd.includes(s.date)&&s.courseId===c.id).reduce((a,s)=>a+tm(s.end)-tm(s.start),0),act:S.focus.filter(f=>wd.includes(f.date)&&f.courseId===c.id).reduce((a,f)=>a+f.actual,0)}));
- const mx=Math.max(60,...per.map(p=>Math.max(p.plan,p.act)));
- const last=[...Array(14)].map((_,i)=>{const d=addD(new Date(),i-13),ds=ymd(d);return{d,m:S.focus.filter(f=>f.date===ds).reduce((a,f)=>a+f.actual,0)}});const lm=Math.max(60,...last.map(x=>x.m));
  const past=S.sessions.filter(s=>s.kind!=='leisure'&&(s.date<today()||(s.date===today()&&tm(s.end)<nowMin())));const done=past.filter(s=>s.status==='done').length,miss=past.filter(s=>s.status==='missed'||s.status==='planned').length;
- const tdone=S.tasks.filter(t=>t.status==='done').length,st=stats(),tot=S.focus.reduce((a,f)=>a+f.actual,0);
+ const tdone=S.tasks.filter(t=>t.status==='done').length,tot=S.focus.reduce((a,f)=>a+f.actual,0);
  return `
 <style>.agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .pa{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;font-size:14px}
 .pa .bars div{height:9px;border-radius:9px;margin:3px 0}
-.days{display:flex;gap:6px;align-items:end;height:160px;margin-top:14px}.days div{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;height:100%;font-size:11px;color:var(--mute)}
-.days i{display:block;width:100%;background:var(--ink);border-radius:4px 4px 1px 1px;min-height:2px;opacity:.85}
 @media(max-width:860px){.agrid{grid-template-columns:1fr}}</style>
-<div class="top"><div><p class="cap">week of ${mon.toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</p><h1>Analytics</h1></div></div>
-<div class="akp" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;background:var(--paper);margin-bottom:18px">
-${[[hrs(st.week),'focused this week'],[hrs(tot),'focused all time'],[past.length?Math.round(done/past.length*100)+'%':'–','of past sessions done'],[S.tasks.length?Math.round(tdone/S.tasks.length*100)+'%':'–','of tasks completed']].map((k,i)=>`<div style="padding:16px 18px;${i?'border-left:1px solid var(--line)':''}"><b style="display:block;font-family:var(--serif);font-size:34px;font-weight:500;line-height:1.05">${k[0]}</b><span class="muted" style="font-size:13px">${k[1]}</span></div>`).join('')}</div>
+<div class="top"><div><p class="cap">week of ${mon.toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</p><h1>Analytics</h1></div><button data-act="wr-open" data-id="month">Monthly wrap</button></div>
+${focusWeek()}
 <div class="agrid">
  <section class="card"><h3>Planned and actual, by course</h3><p class="cap" style="margin:2px 0 8px">one box per planned hour · filled as you study</p>
   ${per.map(p=>`<div class="wkrow"><div class="row"><span>${esc(p.c.name)}</span><span class="muted">${Math.round(p.act/6)/10} of ${Math.round(p.plan/6)/10}h</span></div>${hb(p.act/60,p.plan/60)}</div>`).join('')||'<p class="muted">No courses yet.</p>'}</section>
- <section class="card"><h3>Last 14 days</h3><p class="cap" style="margin:2px 0 0">${st.streak} day streak · best day ${hrs(Math.max(0,...last.map(x=>x.m)))}</p>
-  <div class="days">${last.map((x,k)=>`<div title="${hrs(x.m)}"><i style="animation-delay:${k*60}ms;height:${x.m/lm*100}%;${ymd(x.d)===today()?'opacity:1;background:var(--acc)':''}"></i>${x.d.toLocaleDateString(LOC(),{weekday:'narrow'})}</div>`).join('')}</div></section>
- <section class="card"><h3>Sessions</h3><p style="font-size:15px">${done} done, ${miss} missed or not marked. ${miss?'Missed time goes back into the pool the next time you reschedule.':''}</p>${miss?'<button class="sm" data-act="review-missed">Review missed sessions</button>':''}</section>
+ <section class="card"><h3>Sessions</h3><p style="font-size:15px">${done} done, ${miss} missed or not marked. ${miss?'Missed time goes back into the pool the next time you reschedule.':''}</p><p class="muted" style="font-size:14px"><b data-nt style="color:var(--ink)">${hrs(tot)}</b> <span>focused all time</span>${S.tasks.length?` <br><b data-nt style="color:var(--ink)">${Math.round(tdone/S.tasks.length*100)}%</b> <span>of tasks completed</span>`:''}</p>${miss?'<button class="sm" data-act="review-missed">Review missed sessions</button>':''}</section>
  <section class="card"><h3>Exams ahead</h3><div class="lst" style="margin-top:8px">${S.courses.filter(c=>c.exam&&c.exam>=today()).sort((a,b)=>a.exam.localeCompare(b.exam)).map(c=>{const dd=daysBetween(today(),c.exam);return `<div><span style="flex:1">${esc(c.name)}</span><b style="font-size:20px;font-weight:650">${dd}</b><small class="muted">day${dd===1?'':'s'}</small></div>`}).join('')||'<p class="muted">Add exam dates on the Courses page.</p>'}</div></section>
  ${habitCard()}
  <section class="card"><h3>Weekly review</h3><p style="font-size:15px;margin-bottom:0">${weekly()}</p></section>
@@ -1009,7 +1117,7 @@ ${S.onboarded?'':pubNav('about')}<div class="top" style="margin-top:${S.onboarde
 </div>`};
 /* ---------- privacy policy, terms and account deletion. Keep the policy in step with what the app stores ---------- */
 function legalLinks(){return [['privacy','Privacy policy'],['terms','Terms of use']].map(([k,n])=>`<button type="button" class="ghost sm" data-act="go" data-to="${k}" style="padding:0;min-height:0;text-decoration:underline">${n}</button>`).join(' · ')}
-const LEGAL_DATE='24 December 2026',LEGAL_MAIL='<a href="mailto:amanullahdev97@gmail.com">amanullahdev97@gmail.com</a>';
+const LEGAL_DATE='1 January 2027',LEGAL_MAIL='<a href="mailto:amanullahdev97@gmail.com">amanullahdev97@gmail.com</a>';
 function legalPage(k,title,secs){return `<style>.lg{max-width:720px;margin:0 auto}.lg h1{margin:22px 0 4px}.lg h2{font-size:19px;margin:28px 0 6px}.lg p,.lg li{font-size:15.5px;line-height:1.6}.lg p{margin:0 0 10px}.lg ul{margin:0 0 10px;padding-inline-start:22px}.lg li{margin:4px 0}</style>
 ${S.onboarded?'':pubNav(k)}<article class="lg"><h1>${title}</h1>${LANG==='en'?'':'<p class="cap">This page is in English.</p>'}<div data-nt lang="en" dir="ltr"><p class="cap">Last updated ${LEGAL_DATE}</p>${secs.map(([h,b])=>`<h2>${h}</h2>${b}`).join('')}</div></article>`}
 V.privacy=()=>legalPage('privacy','Privacy policy',[
@@ -1019,7 +1127,7 @@ V.privacy=()=>legalPage('privacy','Privacy policy',[
 ['Where it is kept','<p>Your planner is stored online with Google Firebase once you confirm your email, and a copy is kept in your browser so Dirasa works offline. On a shared computer, sign out when you finish.</p>'],
 ['Who can see it',`<p>You, when you sign in. The developer, Muhammad Amanullah Mansoor, can access stored data when it is needed to run Dirasa, fix a problem or answer your request.</p>`],
 ['Other services','<p>These services help Dirasa work, and receive basic technical details such as your IP address when your browser contacts them:</p><ul><li>Google Firebase, for sign-in and storage</li><li>Vercel, which hosts the website</li><li>jsDelivr, cdnjs and SheetJS, which supply the tools that read timetable files</li><li>GitHub, which supplies the photo on the About page</li></ul>'],
-['Cookies and browser storage','<p>Dirasa uses your browser\'s storage to keep you signed in and remember your planner, theme and language. It sets no advertising cookies. Google may use its own cookies when you sign in with Google.</p>'],
+['Cookies and browser storage','<p>Dirasa uses your browser\'s storage to keep you signed in and remember your planner, theme, language and this week\'s notifications, which are deleted every Monday. It sets no advertising cookies. Google may use its own cookies when you sign in with Google.</p>'],
 ['Your choices',`<ul><li><b>See or change it:</b> open Profile.</li><li><b>Take a copy:</b> Profile, then Copy a backup.</li><li><b>Delete it:</b> Profile, then Delete my account. This removes your sign-in, your online planner and the copy on that device. Copies on your other devices stay until you sign out there or clear the browser. Google may keep backup copies for a limited time.</li><li><b>Need help?</b> Email ${LEGAL_MAIL}.</li></ul>`],
 ['Changes','<p>If this policy changes, the new version will appear here with a new date.</p>']]);
 V.terms=()=>legalPage('terms','Terms of use',[
@@ -1038,7 +1146,7 @@ async function delAccount(pin,btn){const u=AU.user,em=(u.email||'').toLowerCase(
  try{const {U}=fbAuth.v||await fbAuth();if(pin!==null)await U.reauthenticateWithCredential(u,U.EmailAuthProvider.credential(u.email,pin));else{const pr=new U.GoogleAuthProvider();pr.setCustomParameters({login_hint:u.email||''});await U.reauthenticateWithPopup(u,pr)}
   step=1;AU.del=true;clearTimeout(saveT);if(u.emailVerified)await cloudDel(u);
   step=2;await U.deleteUser(u);
-  try{localStorage.removeItem(KEY2+em);localStorage.removeItem('isp2-current');localStorage.removeItem('isp2-known')}catch(x){}
+  try{localStorage.removeItem(KEY2+em);localStorage.removeItem('isp-notes:'+em);localStorage.removeItem('isp2-current');localStorage.removeItem('isp2-known')}catch(x){}
   AU.user=null;AU.del=false;AU.synced=0;AU.mode='up';AU.lastEmail='';S=blank();closeSheet();location.hash='';render();toast('Your account has been deleted')}
  catch(e){const c=(e&&e.code)||'';AU.del=false;btn.disabled=false;
   if(step===2){toast('Your planner is gone, but the account couldn\'t be removed. Try again.');return}
@@ -1061,11 +1169,12 @@ function ckShow(){let box=$('#ck');const ok=!DEMO&&S.onboarded&&!['signin','setu
  box.innerHTML=`<button class="ck-x" data-act="ck" data-v="later" data-id="${s.id}" aria-label="Not now" title="Not now">×</button><p class="ck-q"><b data-nt>${esc(nm)}</b><span>How did it go?</span></p><p class="ck-t">${s.date===td?'Today':s.date===ymd(addD(new Date(),-1))?'Yesterday':esc(s.date)} · <span data-nt>${clk(s.start)}–${clk(s.end)}</span></p>
  <div class="row"><button class="sm pri" data-act="ck" data-v="done" data-id="${s.id}">Done</button><button class="sm" data-act="ck" data-v="going" data-id="${s.id}">Still going</button><button class="sm" data-act="ck" data-v="missed" data-id="${s.id}">Missed it</button></div>${due.length>1?`<p class="ck-more">${due.length-1} more to check whenever you like</p>`:''}`}
 function sessDone(s){s.status='done';if(s.kind!=='leisure'&&!S.focus.some(f=>f.sessionId===s.id)){const m=tm(s.end)-tm(s.start);S.focus.push({id:uid(),sessionId:s.id,date:s.date,start:s.start,courseId:s.courseId,taskId:s.taskId,mode:'logged',planned:m,actual:m,completed:true});const t=S.tasks.find(x=>x.id===s.taskId);if(t){t.spent=Math.round(((+t.spent||0)+m/60)*100)/100;if(t.status==='todo')t.status='doing'}}}
-setInterval(()=>{try{ckShow()}catch(e){}},60000);
+setInterval(()=>{try{ckShow();if(S.onboarded)drawNav(route)}catch(e){}},60000);
 function render(){const prevR=route;_render();try{ckShow()}catch(e){}const same=prevR===route;document.body.classList.toggle('noanim',same);if(!same)countUp()}
 function _render(){let h=(location.hash||'').slice(1);if(forceRoute!==null){h=forceRoute;forceRoute=null}
  if(h==='signup'||h==='signin')AU.mode=h==='signup'?'up':'in';
- if(h==='about'||h==='privacy'||h==='terms')route=h;else if(h==='how'&&!S.onboarded)route='how';else if(CLOUD&&!DEMO&&AU.user&&!AU.user.emailVerified&&!verifyLater())route='verify';else if(!S.profile.email)route='signin';else if(!S.onboarded)route='setup';else route=VIEWS.some(v=>v[0]===h)?h:'home';
+ if(h==='about'||h==='privacy'||h==='terms')route=h;else if(h==='how'&&!S.onboarded)route='how';else if(CLOUD&&!DEMO&&AU.user&&!AU.user.emailVerified&&!verifyLater())route='verify';else if(!S.profile.email)route='signin';else if(!S.onboarded)route='setup';else route=VIEWS.some(v=>v[0]===h)||h==='wrap'||h==='notes'?h:'home';
+ if(route==='notes')noteOpen();else noteFresh.clear();
  document.body.classList.toggle('pub',!S.onboarded);drawNav(S.onboarded?route:'');drawBg();const me=$('#me');if(me)me.innerHTML=avatar()+'<span>'+esc(S.profile.name||'Your profile')+'<small>'+esc(S.profile.semester||'add a photo')+'</small></span>';const mp=$('#mphoto');if(mp)mp.innerHTML=avatar();
  document.querySelector('.side').style.display=S.onboarded?'':'none';document.querySelector('.app').style.gridTemplateColumns=S.onboarded?'':'1fr';$('#bnav').style.display=S.onboarded?'':'none';
  const fv=document.activeElement&&document.activeElement.id;
@@ -1517,7 +1626,10 @@ function loadSample(){S=blank();S.sample=true;S.onboarded=true;Object.assign(S.p
  [['Elasticity problem set','c0',4,5,3,'Assignment','Eight questions on price elasticity and consumer surplus. Show full working; submit one PDF on the course page.'],['Regression lab report','c1',6,3,2,'Practical','Run a simple linear regression on the class dataset in Excel. Report the slope, R² and a short interpretation.'],['Read chapter 5: mitosis','c2',2,2,2,'Reading','The cell cycle and mitosis, pages 210-248. Make notes on the checkpoints for the quiz.'],['Essay outline: Things Fall Apart','c3',8,4,2,'Essay','1,500-word essay on tradition and change. Agree the thesis with your tutor by Thursday.'],['Loops and lists exercises','c4',9,1.5,1,'Practical','Ten short Python exercises on loops and lists. Submit the notebook on the course page.']].forEach(t=>S.tasks.push({id:uid(),title:t[0],courseId:t[1],due:ex(t[2]),est:t[3],priority:t[4],cat:t[5],desc:t[6],status:'todo',spent:0,subtasks:[],created:today()}));
  S.tasks[0].subtasks=[{t:'Questions 1–4',done:true},{t:'Questions 5–8',done:false},{t:'Check answers with study group',done:false}];S.tasks[0].status='doing';S.tasks[0].spent=1.5;
 
- const wh=S.profile.weeklyHours;S.profile.weeklyHours=Math.round(wh*Math.min(.8,di(new Date())/7));freeSlots.all=1;if(S.profile.weeklyHours>0)generate(0,{all:1});freeSlots.all=0;const tdy=today(),nm=nowMin();S.sessions.forEach((x,i)=>{if(x.date<tdy||(x.date===tdy&&tm(x.end)<nm)){x.status=i%5===3?'missed':'done';if(x.status==='done')S.focus.push({id:uid(),sessionId:x.id,date:x.date,start:x.start,courseId:x.courseId,taskId:x.taskId,mode:'logged',planned:tm(x.end)-tm(x.start),actual:tm(x.end)-tm(x.start)-(i%3)*5,completed:true})}});S.profile.weeklyHours=wh;S.profile.studyDays[6]=1;generate(0);save()}
+ const wh=S.profile.weeklyHours;S.profile.weeklyHours=Math.round(wh*Math.min(.8,di(new Date())/7));freeSlots.all=1;if(S.profile.weeklyHours>0)generate(0,{all:1});freeSlots.all=0;const tdy=today(),nm=nowMin();S.sessions.forEach((x,i)=>{if(x.date<tdy||(x.date===tdy&&tm(x.end)<nm)){x.status=i%5===3?'missed':'done';if(x.status==='done')S.focus.push({id:uid(),sessionId:x.id,date:x.date,start:x.start,courseId:x.courseId,taskId:x.taskId,mode:'logged',planned:tm(x.end)-tm(x.start),actual:tm(x.end)-tm(x.start)-(i%3)*5,completed:true})}});S.profile.weeklyHours=wh;S.profile.studyDays[6]=1;generate(0);
+ /* some earlier weeks, so the demo's stats and wraps have something to show */
+ noteDemo=null;const m0=monday();for(let n=1;n<=120;n++){const d=addD(m0,-n),r=(n*7919)%17;if(r<4||(di(d)===6&&r<10))continue;for(let j=0;j<1+r%3;j++){const q=[25,50,90,45][(n+j)%4],full=(n+j)%5!==0;S.focus.push({id:uid(),date:ymd(d),start:ft([540,960,1170][(j+n%2)%3]+(r*5)%40),courseId:'c'+((n*3+j*j+(r>9?1:0))%5),taskId:null,mode:q===90?'deep':q===50?'extended':'pomodoro',planned:q,actual:full?q:Math.round(q*.6),completed:full})}}
+ save()}
 
 /* ---------- clicks ---------- */
 document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&&!e.target.closest('#tmenu,[data-act=themes]'))tmn.hidden=true;const a=e.target.closest('[data-act]');if(!a)return;const id=a.dataset.id,k=a.dataset.act;
@@ -1562,7 +1674,7 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
  case'verify-tips':{sheet(verifyTips());break}
  case'signout':if(CLOUD&&!DEMO){const u=AU.user,em=S.profile.email,st=S;S=blank();AU.mode='in';AU.lastEmail='';try{localStorage.removeItem('isp2-current')}catch(x){}location.hash='';render();
   (async()=>{let kept=true;try{if(u&&u.emailVerified&&em&&(st.updatedAt||0)>AU.synced)await cloudPut(u,st)}catch(x){kept=false}
-   try{if(u&&u.emailVerified&&em&&kept&&AU.synced>=(st.updatedAt||0))localStorage.removeItem(KEY2+em)}catch(x){}
+   try{if(u&&u.emailVerified&&em&&kept&&AU.synced>=(st.updatedAt||0)){localStorage.removeItem(KEY2+em);localStorage.removeItem('isp-notes:'+em)}}catch(x){}
    AU.synced=0;try{const {auth,U}=await fbAuth();await U.signOut(auth)}catch(x){}AU.user=null;render();toast('Signed out')})();break}
   if(DEMO){DEMO=false;S=blank();location.hash='';render();break}try{localStorage.removeItem('isp2-current');sessionStorage.setItem('isp2-out','1')}catch(x){}S=blank();location.hash='';render();break;
  case'cbopen':{const i=a.parentNode.querySelector('input');const box=a.parentNode.querySelector('.cbl');if(box.hidden){i.focus();cbShow(i,true)}else cbHide(i);break}
@@ -1631,6 +1743,13 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
  case'wk':weekOff=+a.dataset.n===0?0:weekOff+(+a.dataset.n);render();break;
  case'selday':selDay=+a.dataset.n;render();break;
  case'go-focus':location.hash='focus';break;
+ case'fs-go':fsOff=Math.min(0,fsOff+ +a.dataset.n);render();break;
+ case'wr-open':{wrStart(id==='year'?'year':'month');const o=noteLoad();o.items.forEach(x=>{if(x.kind===(id==='year'?'year':'wrap'))x.used=x.read=true});noteStore(o);location.hash='wrap';break}
+ case'wr-view':wrStart(a.dataset.k);render();break;
+ case'wr-go':wrOff=Math.min(0,wrOff+ +a.dataset.n);wrDay='';render();break;
+ case'wr-day':wrDay=wrDay===a.dataset.d?'':a.dataset.d;render();break;
+ case'wr-month':{const n=new Date();wrOff=(wrRange('year',wrOff)[0].getFullYear()-n.getFullYear())*12+ +a.dataset.m-n.getMonth();wrView='month';wrDay='';render();scrollTo(0,0);break}
+ case'wr-save':wrPicture();break;
  case'focus-task':{const t=T(id);F.taskId=id;F.courseId=t.courseId||'';location.hash='focus';break}
  case'csort':cSort=a.dataset.k;render();break;
  case'focus-course':F.courseId=id;F.taskId='';location.hash='focus';break;
@@ -1655,7 +1774,7 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
  case'import':sheet(`<h2>Restore <em>a backup</em></h2><p class="muted">This replaces everything currently in your planner.</p><form id="restoreForm" class="f"><textarea name="txt" rows="7"></textarea><div class="row"><button class="pri" type="submit">Restore</button><button type="button" class="ghost" data-act="close">Cancel</button></div></form>`);break;
  case'clear-sample':case'reset':sheet(`<h2>${k==='reset'?'Erase <em>everything?</em>':'Start <em>fresh?</em>'}</h2><p class="muted">Your courses, lectures, tasks, sessions and focus history will be removed. This can't be undone.</p><div class="row"><button class="pri" data-act="really-reset" style="background:var(--warn);border-color:var(--warn)">Yes, erase it</button><button class="ghost" data-act="close">Keep it</button></div>`);break;
  case'del-account':if(CLOUD&&!DEMO&&AU.user)delSheet();break;
- case'really-reset':{const em=S.profile.email;S=blank();S.profile.email=em;save();closeSheet();location.hash='';render();toast('Planner cleared');break}
+ case'really-reset':{const em=S.profile.email;try{localStorage.removeItem('isp-notes:'+em)}catch(x){}noteDemo=null;S=blank();S.profile.email=em;save();closeSheet();location.hash='';render();toast('Planner cleared');break}
  }});
 document.addEventListener('input',e=>{const n=e.target.name;if(e.target.dataset&&e.target.dataset.cb&&e.isTrusted)cbShow(e.target);if(n==='city'){const k=Object.keys(CITIES).find(c=>c.toLowerCase()===e.target.value.trim().toLowerCase());if(k){const f=e.target.form;f.lat.value=CITIES[k][0];f.lng.value=CITIES[k][1];toast('Location set to '+k)}}});
 document.addEventListener('input',e=>{const t=e.target,o=t.dataset&&t.dataset.out&&document.getElementById(t.dataset.out);if(!o)return;const w=t.dataset.words;o.textContent=w?w.split(',')[+t.value-1]||'':t.value+(t.dataset.suffix||'')});

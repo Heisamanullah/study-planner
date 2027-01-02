@@ -800,49 +800,35 @@ function endFocus(){const mins=logFocus(false);if(mins)toast('Saved '+mins+' foc
  F=Object.assign(F,{phase:'focus',left:F.f*60,running:false,startedAt:null,focused:0,cycles:0,full:false});clearInterval(tick);document.title='Dirasa · Free Study Planner for University Students'}
 
 /* courses */
-V.courses=()=>{const al=allocation(+S.profile.weeklyHours),mx=Math.max(1,...al.map(a=>a.h));const tw=S.courses.reduce((a,c)=>a+(+c.weight||0),0);
- const hrs={};al.forEach(a=>hrs[a.c.id]=a.h);const td=today(),mon=ymd(monday());
- const sm={},wm={};S.focus.forEach(f=>{let cid=f.courseId;if(!cid&&f.taskId){const t=T(f.taskId);cid=t&&t.courseId}if(!cid)return;sm[cid]=(sm[cid]||0)+(+f.actual||0);if(f.date>=mon)wm[cid]=(wm[cid]||0)+(+f.actual||0)});
- const info=S.courses.map((c,i)=>{const op=S.tasks.filter(t=>t.courseId===c.id&&t.status!=='done');const ex=c.exam?daysBetween(td,c.exam):null;
-  const dues=op.filter(t=>t.due).sort((a,b)=>a.due<b.due?-1:1);let next=null,kind='';if(dues[0]){next=daysBetween(td,dues[0].due);kind='task'}if(ex!==null&&ex>=0&&(next===null||ex<next)){next=ex;kind='exam'}
-  return {c,i,open:op.length,ex,next,kind,h:hrs[c.id]||0,st:sm[c.id]||0,wk:wm[c.id]||0}});
- let list=info.slice();if(cSort==='most')list.sort((a,b)=>b.st-a.st||b.wk-a.wk);else if(cSort==='due')list.sort((a,b)=>(a.next===null?1e9:a.next)-(b.next===null?1e9:b.next));
- const hm=m=>m<60?`${Math.round(m)} min`:`${Math.round(m/6)/10}h`;
- const subOf=x=>{if(cSort==='most')return x.st?[`<b class="ok">${hm(x.st)} studied</b>`,x.wk?`<span>${hm(x.wk)} this week</span>`:'<span>None this week</span>']:['<span>Not studied yet</span>'];
-  if(cSort==='due'){const n=x.next;if(n===null)return['<span>Nothing due</span>'];const e=x.kind==='exam';
-   const w=n<0?'Overdue':n===0?(e?'Exam today':'Due today'):n===1?(e?'Exam tomorrow':'Due tomorrow'):(e?`Exam in ${n} days`:`Due in ${n} days`);
-   return [n<=3?`<b>${w}</b>`:`<span>${w}</span>`,x.open>1||(x.open&&e)?`<span>${x.open} due</span>`:''].filter(Boolean)}
-  return [x.ex!==null&&x.ex>=0&&x.ex<=21?`<b>Exam in ${x.ex} days</b>`:'',x.h?`<span>${x.h}h a week</span>`:'',`<span>${x.open?x.open+' due':'Nothing due'}</span>`].filter(Boolean)};
- const chip=(k,n)=>`<button class="cchip${cSort===k?' on':''}" data-act="csort" data-k="${k}" aria-pressed="${cSort===k}">${n}</button>`;
- return `
-<style>.cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
-.csrch{flex:1 1 240px;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
-.csrch input{flex:1;min-width:0;border:0;background:transparent;outline:0;font:inherit;font-size:14px;color:var(--ink);padding:0}.csrch:focus-within{border-color:var(--acc)}
-@media (hover:none){.csrch kbd{display:none}}.csrch kbd{font:600 11px/1 var(--sans);color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:3px 6px}
-.cchips{display:flex;gap:8px;flex-wrap:wrap}.cchip{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:13px;font-weight:500}
-.cchip.on{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
-.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(44%,190px),1fr));gap:22px 16px;margin-bottom:26px}
-.alb{position:relative;min-width:0}.alb>button.cv{display:block;width:100%;aspect-ratio:1/1;padding:0;border:0;border-radius:12px;background:var(--c);position:relative;overflow:hidden;cursor:pointer;container-type:inline-size;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:transform .18s ease,box-shadow .18s ease}
-.alb>button.cv:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.16)}
-.cv i{position:absolute;display:block}.cv::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.34),rgba(0,0,0,0) 55%)}
-.cv .ct{position:absolute;left:8%;bottom:7%;z-index:1;text-align:left;color:#fff;font-weight:800;letter-spacing:-.03em;line-height:.98;font-size:24px;font-size:clamp(16px,15cqw,40px);word-break:break-word}
-.alb .cplay{position:absolute;right:10px;top:10px;z-index:2;width:48px;height:48px;padding:0;min-width:0;border-radius:50%;border:0;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;transition:transform .15s;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.alb .cplay:hover{transform:scale(1.08)}
-.alb .cplay svg{width:24px;height:24px;margin-left:3px;fill:#111;flex:none}
-.alb h3{font-size:15px;font-weight:600;margin:9px 0 1px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alb .sub{font-size:12.5px;color:var(--mute);margin:0}.alb .sub b{color:var(--warn);font-weight:600}.alb .sub b.ok{color:var(--ink)}
-@media (prefers-reduced-motion:reduce){.alb>button.cv,.alb .cplay{transition:none}.alb>button.cv:hover,.alb .cplay:hover{transform:none}}
-.al{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px;gap:12px;align-items:center;padding:7px 0;font-size:14px}</style>
-<div class="top"><div><p class="cap">${S.courses.length} courses · weights add up to ${tw}%</p><h1>Courses</h1></div><button class="pri" data-act="add-course">Add a course</button></div>
-${S.courses.length?`<div class="cbar"><label class="csrch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--mute)" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="csearch" type="search" placeholder="Search courses" aria-label="Search courses" autocomplete="off"></label>
-<div class="cchips" role="group" aria-label="Sort courses">${chip('sem','This semester')}${chip('most','Most studied')}${chip('due','Due soon')}</div></div>
-<div class="agrid">${list.map(x=>{const {c,i}=x;const [top,bot]=coverText(c);const nm=esc(c.name);
- const sub=subOf(x).join(' · ');
- return `<article class="alb" style="--c:${c.color}" data-q="${esc((c.name+' '+(c.code||'')).toLowerCase())}"><button class="cv" data-act="edit-course" data-id="${c.id}" aria-label="Edit ${nm}">${coverArt(i)}<span class="ct" data-nt>${esc(top)}${bot?'<br>'+esc(bot):''}</span></button>
- <button class="cplay" data-act="focus-course" data-id="${c.id}" aria-label="Focus on ${nm}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
- <h3 title="${nm}">${nm}</h3><p class="sub">${sub}</p></article>`}).join('')}</div>
-<p class="muted" id="cnone" hidden>No courses match.</p>`:''}
-<section class="card" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><div><h3>Where your ${S.profile.weeklyHours} hours go</h3><p class="muted" style="margin:4px 0 0">Weight, difficulty, confidence, deadlines and exam dates all count. Tune the mix on your profile.</p></div></div>
- <div style="margin-top:12px">${al.map((a,i)=>`<div class="al"><span>${esc(a.c.name)}</span><div style="height:12px;background:var(--soft);border-radius:9px"><div class="grow" style="height:100%;width:${a.h/mx*100}%;background:${a.c.color};border-radius:9px;animation-delay:${i*90}ms"></div></div><b style="font-size:16px;font-weight:650" data-count="${a.h}" data-delay="${i*90}">${a.h}h</b></div>`).join('')||'<p class="muted">Add courses to see the split.</p>'}</div></section>`};
+function courseWeek(){const o=[stR,stC,fsOff];stR='week';stC='';fsOff=0;const L=stCourse(stData());[stR,stC,fsOff]=o;
+ const td=today();return L.map(x=>{const op=S.tasks.filter(t=>t.courseId===x.c.id&&t.status!=='done'),d=[...op.filter(t=>t.due).map(t=>daysBetween(td,t.due)),...(x.c.exam&&x.c.exam>=td?[daysBetween(td,x.c.exam)]:[])];return {...x,open:op.length,due:d.length?Math.min(...d):1e9}}).sort((a,b)=>a.due-b.due||b.gap-a.gap)}
+const cHot=x=>x.due<0||x.due<=3||(/^Exam/.test(x.next)&&x.due<=7);
+const cBar=x=>`<span class="ct-b" aria-hidden="true"><i style="width:${x.goal?Math.min(100,x.act/x.goal*100).toFixed(1):0}%"></i></span>`;
+const cHrs=x=>`<span data-nt><b>${fl(x.act)}</b>${x.goal?` / ${fl(x.goal)}`:''}</span>`;
+let cId='';
+/* what the banner says when a course has no code: the initials of its name */
+function bCode(c){const m=String(c.code||'').match(/[A-Za-z]{2,5}/);if(m)return m[0].toUpperCase();const w=String(c.name||'').split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>1&&!/^(and|the|of|for|in|on|to|with|et|und|der|die|des|les|la|le|de|du|en|del|el|e|y|i|ii|iii|iv)$/i.test(x));return (w.length>1?w.slice(0,4).map(x=>[...x][0]).join(''):[...(w[0]||c.name||'')].slice(0,4).join('')).toUpperCase()}
+const cLect=c=>(S.lectures.find(l=>l.courseId===c.id&&l.lecturer)||{}).lecturer||'';
+const cBan=c=>`<span class="cn" style="--c:${c.color}"><span class="cn-t" data-nt><b>${esc(c.code||bCode(c))}</b>${cLect(c)?`<small>${esc(cLect(c))}</small>`:''}</span></span>`;
+/* the next classes, from now to the same time next week */
+function nextClasses(n){const k=di(new Date()),m=nowMin();return S.lectures.map(l=>({l,o:(l.day-k+7)%7+((l.day===k&&tm(l.end)<=m)?7:0)})).sort((a,b)=>a.o-b.o||tm(a.l.start)-tm(b.l.start)).slice(0,n)}
+V.courses=()=>{const L=courseWeek(),one=cId&&L.find(x=>x.c.id===cId);if(one)return courseHTML(one);
+ const tw=Math.round(S.courses.reduce((a,c)=>a+(+c.weight||0),0)),N=nextClasses(4);
+ return `<section class="ch"><h1>What are you studying today?</h1><div class="ch-r"><button data-act="add-course">Add a course</button><label class="ch-s"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="csearch" type="search" placeholder="Search courses" aria-label="Search courses" autocomplete="off"></label></div></section>
+ ${Math.abs(tw-100)>5&&L.length>1?`<p class="muted ct-w">Course weights add up to ${tw}%. They should add up to 100%.</p>`:''}
+ <div class="ct-s cs-h"><h2>Your courses</h2>${L.length>1?`<span class="cs-n"><button data-act="cs-go" data-n="-1" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button data-act="cs-go" data-n="1" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></span>`:''}</div>
+ ${L.length?`<div class="cs" id="cRow">${L.map(x=>`<a class="cs-c" href="#course-${x.c.id}" data-q="${esc((x.c.name+' '+(x.c.code||'')).toLowerCase())}">${cBan(x.c)}<span class="cs-b"><b data-nt>${esc(x.c.name)}</b><span class="ct-d${cHot(x)?' hot':''}">${x.next}</span><span class="cs-t">${cHrs(x)}<small>This week</small></span>${cBar(x)}</span></a>`).join('')}</div><p class="muted" id="cnone" hidden>No courses match.</p>`
+ :`<section class="ctb ct-e"><p>No courses yet. Add one and Dirasa plans study time for it.</p></section>`}
+ ${N.length?`<div class="ct-s cs-h"><h2>Next classes</h2><a href="#timetable">Calendar</a></div><section class="ctb cs-l"><ul class="ct-l">${N.map(({l,o})=>{const c=C(l.courseId);return `<li><i style="background:${c?c.color:'var(--mute)'}"></i><a class="ct-a" href="${c?'#course-'+c.id:'#timetable'}"><span data-nt>${esc(c?c.name:l.title||'')}</span>${l.venue?`<small data-nt>${esc(l.venue)}</small>`:''}</a><span class="cs-w"><b data-nt>${addD(new Date(),o).toLocaleDateString(GLOC(),{weekday:'long'})}</b><small data-nt>${clk(l.start)} – ${clk(l.end)}</small></span></li>`}).join('')}</ul></section>`:''}`};
+function courseHTML(x){const c=x.c,td=today(),dt=(d,o)=>pd(d).toLocaleDateString(GLOC(),o);
+ const ts=S.tasks.filter(t=>t.courseId===c.id&&t.status!=='done').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+ const fs=S.focus.filter(f=>fKey(f)===c.id).sort((a,b)=>(b.date+(b.start||'')).localeCompare(a.date+(a.start||''))).slice(0,5);
+ const ls=S.lectures.filter(l=>l.courseId===c.id).sort((a,b)=>a.day-b.day||tm(a.start)-tm(b.start));
+ return `<div class="cd-h"><a href="#courses" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><span>Courses</span><button data-act="edit-course" data-id="${c.id}">Edit</button></div>
+ <section class="cd">${cBan(c)}<div class="cd-b"><div><h1 data-nt>${esc(c.name)}</h1><p class="ct-d${cHot(x)?' hot':''}"><span>${x.next}</span>${c.exam&&c.exam>=td&&!/^Exam/.test(x.next)?`<span>Exam <b data-nt>${dt(c.exam,{weekday:'short',day:'numeric',month:'short'})}</b></span>`:''}</p><button class="pri" data-act="focus-course" data-id="${c.id}">Start focusing</button></div><div><p class="ct-big">${cHrs(x)} <small>This week</small></p>${cBar(x)}</div></div></section>
+ <div class="ct-2"><section class="ctb"><div class="ct-s"><h2>Tasks</h2><button class="sm" data-act="quick-task">Add a task</button></div>${ts.length?`<ul class="ct-l">${ts.slice(0,8).map(t=>{const d=t.due?daysBetween(td,t.due):null;return `<li><button class="ct-x" data-act="tdone" data-id="${t.id}" aria-label="Mark complete"></button><button class="ct-a" data-act="edit-task" data-id="${t.id}" data-nt>${esc(t.title)}</button>${d===null?'':`<span class="ct-d${d<=3?' hot':''}">${d<0?'Overdue':d===0?'Due today':d===1?'Due tomorrow':`Due in ${d} days`}</span>`}</li>`}).join('')}</ul>`:'<p class="muted">Nothing due</p>'}</section>
+ <section class="ctb"><div class="ct-s"><h2>Classes</h2></div>${ls.length?`<ul class="ct-l">${ls.map(l=>`<li><button class="ct-a" data-act="edit-lecture" data-id="${l.id}"><span data-nt>${addD(monday(),l.day).toLocaleDateString(GLOC(),{weekday:'long'})}</span>${l.venue?`<small data-nt>${esc(l.venue)}</small>`:''}</button><span data-nt>${clk(l.start)} – ${clk(l.end)}</span></li>`).join('')}</ul>`:'<p class="muted">No classes yet</p>'}</section>
+ <section class="ctb ct-f"><div class="ct-s"><h2>Recent sessions</h2></div>${fs.length?`<ul class="ct-l">${fs.map(f=>{const t=f.taskId&&T(f.taskId);return `<li><span class="ct-a"><span data-nt>${dt(f.date,{weekday:'short',day:'numeric',month:'short'})}${f.start?', '+clk(f.start):''}</span>${t?`<small data-nt>${esc(t.title)}</small>`:''}</span><b data-nt>${fl(f.actual)}</b></li>`}).join('')}</ul>`:'<p class="muted">No time yet</p>'}</section></div>`}
 /* album-cover look for courses: code on two lines, and one of four quiet patterns */
 let cSort='sem';
 function coverText(c){const code=String(c.code||'').trim();const m=code.match(/^([A-Za-z]{2,6})\s?(\d{2,4}[A-Za-z]?)$/);if(m)return [m[1].toUpperCase(),m[2]];
@@ -853,8 +839,9 @@ function coverArt(i){const L='rgba(255,255,255,.18)',D='rgba(0,0,0,.18)';return 
  `<i style="width:60%;height:60%;background:${L};transform:rotate(45deg);right:-18%;bottom:-24%"></i><i style="width:24%;height:24%;border-radius:50%;background:${D};left:9%;top:9%"></i>`,
  `<i style="left:0;right:0;top:30%;height:11%;background:${L}"></i><i style="left:0;right:0;top:47%;height:5%;background:${D}"></i>`,
  `<i style="width:56%;height:56%;border-radius:50%;border:12px solid ${L};right:-12%;top:-10%;box-sizing:border-box"></i><i style="width:30%;height:30%;background:${D};left:8%;top:8%;border-radius:4px"></i>`][i%4]}
-function cFilter(){const q=(($('#csearch')||{}).value||'').trim().toLowerCase();let n=0;document.querySelectorAll('.alb').forEach(a=>{const ok=!q||a.dataset.q.includes(q);a.hidden=!ok;if(ok)n++});const z=$('#cnone');if(z)z.hidden=n>0}
+function cFilter(){const q=(($('#csearch')||{}).value||'').trim().toLowerCase();let n=0;document.querySelectorAll('a.cs-c').forEach(a=>{const ok=!q||a.dataset.q.includes(q);a.hidden=!ok;if(ok)n++});const z=$('#cnone');if(z)z.hidden=n>0}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='csearch')cFilter()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target&&e.target.id==='csearch'){e.target.value='';cFilter();e.target.blur()}});
 /* ---------- Ctrl K: one box to do or find anything ---------- */
 let CK=null;const ckT=x=>trOne(x)||x;
 function ckItems(){const g=(l,v,a,x)=>({g:l,t:v,a,...x}),q='Quick actions',L=[g(q,ckT('Start focusing'),'go-focus'),g(q,ckT('Add a task'),'quick-task'),g(q,ckT('Add an exam'),'add-exam'),g(q,ckT('Add a course'),'add-course'),g(q,ckT('Generate my week'),'generate'),...(wrSlot()!==null?[g(q,ckT('Monthly wrap'),'wr-open',{id:'month'})]:[]),g(q,ckT('Export your timetable'),'export')];
@@ -1322,9 +1309,9 @@ setInterval(()=>{try{ckShow();if(S.onboarded)drawNav(route)}catch(e){}},60000);
 function render(){const prevR=route;_render();try{ckShow()}catch(e){}const same=prevR===route;document.body.classList.toggle('noanim',same);if(!same)countUp()}
 function _render(){let h=(location.hash||'').slice(1);if(forceRoute!==null){h=forceRoute;forceRoute=null}
  if(h==='signup'||h==='signin')AU.mode=h==='signup'?'up':'in';
- if(h==='about'||h==='privacy'||h==='terms')route=h;else if(h==='how'&&!S.onboarded)route='how';else if(CLOUD&&!DEMO&&AU.user&&!AU.user.emailVerified&&!verifyLater())route='verify';else if(!S.profile.email)route='signin';else if(!S.onboarded)route='setup';else route=VIEWS.some(v=>v[0]===h)||h==='wrap'||h==='notes'?h:'home';
- if(route==='notes')noteOpen();else noteFresh.clear();
- document.body.classList.toggle('pub',!S.onboarded);drawNav(S.onboarded?route:'');drawBg();const me=$('#me');if(me)me.innerHTML=avatar()+'<span>'+esc(S.profile.name||'Your profile')+'<small>'+esc(S.profile.semester||'add a photo')+'</small></span>';const mp=$('#mphoto');if(mp)mp.innerHTML=avatar();
+ if(h==='about'||h==='privacy'||h==='terms')route=h;else if(h==='how'&&!S.onboarded)route='how';else if(CLOUD&&!DEMO&&AU.user&&!AU.user.emailVerified&&!verifyLater())route='verify';else if(!S.profile.email)route='signin';else if(!S.onboarded)route='setup';else if(h.startsWith('course-'))route='courses';else route=VIEWS.some(v=>v[0]===h)||h==='wrap'||h==='notes'?h:'home';
+ cId=route==='courses'&&h.startsWith('course-')?h.slice(7):'';if(route==='notes')noteOpen();else noteFresh.clear();
+ document.body.classList.toggle('pub',!S.onboarded);drawNav(S.onboarded?route:'');drawBg();const me=$('#me');if(me)me.innerHTML=avatar()+'<span>'+esc(S.profile.name||'Your profile')+'<small>'+(S.profile.semester||'add a photo').split(' · ').map(x=>'<span class="me-s">'+esc(x)+'</span>').join('')+'</small></span>';const mp=$('#mphoto');if(mp)mp.innerHTML=avatar();
  document.querySelector('.side').style.display=S.onboarded?'':'none';document.querySelector('.app').style.gridTemplateColumns=S.onboarded?'':'1fr';$('#bnav').style.display=S.onboarded?'':'none';
  const fv=document.activeElement&&document.activeElement.id;
  $('#view').innerHTML=verifyBar()+(DEMO?`<div class="demob"><span><b>Demo.</b> A sample student's planner. Click around; nothing is saved.</span><span class="row"><button data-act="demo-exit" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.35)">Exit demo</button><button data-act="demo-exit" data-go="1">Create my own</button></span></div>`:'')+V[route]();
@@ -1909,7 +1896,7 @@ document.addEventListener('click',e=>{const tmn=$('#tmenu');if(tmn&&!tmn.hidden&
  case'st-range':stR=a.dataset.k;fsOff=stR==='month'&&new Date().getDate()<=7&&!wrHas('month',0)&&wrHas('month',-1)?-1:0;render();break;
  case'st-course':stC=stC===id?'':id;render();break;
  case'focus-task':{const t=T(id);F.taskId=id;F.courseId=t.courseId||'';location.hash='focus';break}
- case'csort':cSort=a.dataset.k;render();break;
+ case'cs-go':{const r=$('#cRow'),d=document.documentElement.dir==='rtl'?-1:1;if(r)r.scrollBy({left:a.dataset.n*d*(r.clientWidth*.8),behavior:rmo()?'auto':'smooth'});break}
  case'focus-course':F.courseId=id;F.taskId='';location.hash='focus';break;
  case'f-mode':{const m=MODES[a.dataset.k];F.mode=a.dataset.k;F.f=m.f;F.b=m.b;F.phase='focus';F.left=F.f*60;render();break}
  case'f-start':{const cf=$('#cf'),cb=$('#cb');if(F.mode==='custom'&&!F.startedAt&&cf){F.f=Math.max(1,+cf.value||40);F.b=Math.max(1,+cb.value||8);F.left=F.f*60}
